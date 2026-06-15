@@ -1,0 +1,47 @@
+const express = require("express")
+const hbs = require('hbs')
+const path = require('path')
+const mongoose = require('mongoose')
+const cookieParser = require('cookie-parser')
+const bodyParser = require('body-parser')
+const jwt = require('jsonwebtoken')
+const bcrypt = require('bcrypt')
+
+const config = require('./config')
+const db = require('./db')
+
+const userRouter = require("./routers/user")
+const { authenticateToken } = require("./middleware/jwt")
+
+const app = express()
+
+app.set("view engine", "hbs")
+app.set("views", path.join(__dirname, "views"))
+app.use(express.static("public"))
+app.use(cookieParser());
+app.use(bodyParser.urlencoded({ extended: false }));
+hbs.registerPartials(path.join(__dirname, 'views', 'partials'))
+
+db.connectDB()
+
+app.use("/", userRouter)
+
+app.get('/', authenticateToken, (req, res) => {
+    res.render('index', {
+        title: 'Strona główna',
+        icon: '/favicon.ico',
+        user: req.user
+    })
+})
+
+app.use(authenticateToken, (req, res, next) => {
+    res.status(404).render('404', {
+        title: 'Strona nie znaleziona',
+        icon: '/favicon.ico',
+        user: req.user
+    })
+})
+
+app.listen(config.app_port, () => {
+    console.log("Serwer nasłuchuje na porcie " + config.app_port)
+})

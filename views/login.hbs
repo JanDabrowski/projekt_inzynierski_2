@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+{{> head}}
+
+<body>
+    {{> header}}
+    <main class="main-container" id="login-page-main">
+        <div class="login-container">
+            <h1 class="login-title">Zaloguj się</h1>
+            <form class="login-form" action="/login" method="post">
+                {{#if error}}
+                <p class="error">{{error}}</p>
+                {{/if}}
+                {{#if success}}
+                <p class="success">{{success}}</p>
+                {{/if}}
+                <label for="username">Nazwa użytkownika</label>
+                <input class="login-input-text" type="text" name="username" placeholder="Nazwa użytkownika">
+                <label for="password">Hasło</label>
+                <input class="login-input-password" type="password" name="password" placeholder="Hasło">
+                <a class="login-forgot-password" href="/forgot-password">Zapomniałeś hasła?</a>
+                <button class="login-button" type="submit">Zaloguj</button>
+            </form>
+        </div>
+    </main>
+    {{> footer}}
+</body>
+
+</html>

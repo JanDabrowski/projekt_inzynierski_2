@@ -1,0 +1,16 @@
+<header id="header">
+    <div id="header-container">
+        <div id="header-logo">
+            <img src="{{icon}}" alt="Logo">
+        </div>
+        <nav id="header-nav">
+            <ul class="header-nav-list">
+                {{#if user}}
+                <li><a class="header-nav-list-item" href="/logout">Wyloguj się</a></li>
+                {{else}}
+                <li><a class="header-nav-list-item" href="/login">Zaloguj się</a></li>
+                {{/if}}
+            </ul>
+        </nav>
+    </div>
+</header>

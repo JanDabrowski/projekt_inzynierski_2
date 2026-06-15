@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+{{> head}}
+
+<body>
+    {{> header}}
+    <main class="main-container" id="reg-page-main">
+        <div class="reg-container">
+            <h1 class="reg-title">Zarejestruj pracownika</h1>
+            <form class="reg-form" action="/reg" method="post">
+                {{#if error}}
+                <p class="error">{{error}}</p>
+                {{/if}}
+                {{#if success}}
+                <p class="success">{{success}}</p>
+                {{/if}}
+                <label for="name">Imię</label>
+                <input class="reg-input-text" type="text" name="name" placeholder="Imię">
+                <label for="surname">Nazwisko</label>
+                <input class="reg-input-text" type="text" name="surname" placeholder="Nazwisko">
+                <label for="email">Adres e-mail</label>
+                <input class="reg-input-text" type="text" name="email" placeholder="Adres e-mail">
+                <label for="phone">Telefon</label>
+                <input class="reg-input-text" type="text" name="phone" placeholder="Telefon">
+                <label for="address">Adres</label>
+                <input class="reg-input-text" type="text" name="address" placeholder="Adres">
+                <label for="city">Miasto</label>
+                <input class="reg-input-text" type="text" name="city" placeholder="Miasto">
+                <label for="state">Województwo</label>
+                <input class="reg-input-text" type="text" name="state" placeholder="Województwo">
+                <label for="zip">Kod pocztowy</label>
+                <input class="reg-input-text" type="text" name="zip" placeholder="Kod pocztowy">
+                <label for="country">Kraj</label>
+                <input class="reg-input-text" type="text" name="country" placeholder="Kraj">
+                <label for="organization">Organizacja</label>
+                <select class="reg-select" name="organization" id="organization">
+                    {{#each organizations}}
+                    <option value="{{this.id}}">{{this.name}}</option>
+                    {{/each}}
+                </select>
+                <label for="agreement_start_date">Data rozpoczęcia umowy</label>
+                <input class="reg-input-date" type="date" name="agreement_start_date">
+                <label for="agreement_end_date">Data zakończenia umowy</label>
+                <input class="reg-input-date" type="date" name="agreement_end_date">
+                <label for="agreement_status">Status umowy</label>
+                <select class="reg-select" name="agreement_status" id="agreement_status">
+                    <option value="active">Aktywna</option>
+                    <option value="inactive">Nieaktywna</option>
+                    <option value="expired">Przeterminowana</option>
+                </select>
+                <label for="agreement_type">Typ umowy</label>
+                <select class="reg-select" name="agreement_type" id="agreement_type">
+                    <option value="full">Pełna</option>
+                    <option value="part">Częściowa</option>
+                </select>
+                <label for="agreement_file">Plik umowy</label>
+                <input class="reg-input-file" type="file" name="agreement_file">
+                <button class="reg-button" type="submit">Zarejestruj</button>
+            </form>
+        </div>
+    </main>
+    {{> footer}}
+</body>
+
+</html>

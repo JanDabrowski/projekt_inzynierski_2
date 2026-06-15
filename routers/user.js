@@ -4,11 +4,16 @@ const router = express.Router()
 const bcrypt = require('bcrypt')
 const jwt = require('jsonwebtoken')
 const { authenticateToken, generateToken } = require("../middleware/jwt")
+const mail = require("../middleware/email")
 
 const saltRounds = 10;
 
 router.get("/login", (req, res, next) => {
-    res.render('login', { error: req.query.error });
+    res.render('login', {
+        error: req.query.error,
+        title: 'Logowanie',
+        icon: '/images/dyspoflex-ico.svg'
+    });
 })
 
 router.post("/login", (req, res, next) => {
@@ -22,14 +27,26 @@ router.post("/login", (req, res, next) => {
                     res.cookie('authcookie', token, { httpOnly: true, secure: true, sameSite: 'strict' })
                     res.redirect('/')
                 } else {
-                    res.status(401).render('login', { error: 'Nieprawidłowa nazwa użytkownika lub hasło.' })
+                    res.status(401).render('login', {
+                        error: 'Nieprawidłowa nazwa użytkownika lub hasło.',
+                        title: 'Logowanie',
+                        icon: '/images/dyspoflex-ico.svg'
+                    })
                 }
             })
         } else {
-            res.status(401).render('login', { error: 'Nieprawidłowa nazwa użytkownika lub hasło.' })
+            res.status(401).render('login', {
+                error: 'Nieprawidłowa nazwa użytkownika lub hasło.',
+                title: 'Logowanie',
+                icon: '/images/dyspoflex-ico.svg'
+            })
         }
     }).catch(err => {
-        res.status(500).render('login', { error: 'Wystąpił błąd serwera. Spróbuj ponownie.' })
+        res.status(500).render('login', {
+            error: 'Wystąpił błąd serwera. Spróbuj ponownie.',
+            title: 'Logowanie',
+            icon: '/images/dyspoflex-ico.svg'
+        })
     })
 })
 router.get("/logout", authenticateToken, (req, res, next) => {
@@ -38,19 +55,171 @@ router.get("/logout", authenticateToken, (req, res, next) => {
 })
 
 router.get("/reg", authenticateToken, (req, res, next) => {
-    res.render("reg")
+    res.render("reg",
+        {
+            title: 'Rejestracja',
+            icon: '/images/dyspoflex-ico.svg'
+        })
 })
 
-router.post("/reg", authenticateToken, (req, res, next) => {
-    User.create({
-        name: req.body.name,
-        username: req.body.username,
-        password: req.body.password
+router.post("/reg", authenticateToken, async (req, res, next) => {
+    const crypto = require('crypto');
+    const username = req.body.email;
 
-    }).then(user =>
-        res.send(user)
-    ).catch(err =>
-        res.send(err))
+    try {
+        // Generowanie tokenu JWT jako kodu weryfikacyjnego (ważny 24h)
+        let verCode;
+        let isUnique = false;
+        while (!isUnique) {
+            verCode = jwt.sign(
+                { email: req.body.email, purpose: 'verification', timestamp: Date.now() },
+                process.env.ACCESS_TOKEN_SECRET,
+                { expiresIn: '72h' }
+            );
+            const existingUser = await User.findOne({ ver_code: verCode });
+            if (!existingUser) {
+                isUnique = true;
+            }
+        }
+
+        const tempPassword = crypto.randomBytes(6).toString('hex'); // 12-znakowe losowe hasło tymczasowe
+
+        const salt = await bcrypt.genSalt(saltRounds);
+        const hash = await bcrypt.hash(tempPassword, salt);
+
+        const user = await User.create({
+            username: username,
+            email: req.body.email,
+            hash_password: hash,
+            role: 'user',
+            created_at: Date.now(),
+            updated_at: Date.now(),
+            organization: req.body.organization,
+            ver_code: verCode,
+            is_verified: false,
+            meta: {
+                first_name: req.body.name,
+                last_name: req.body.surname,
+                phone: req.body.phone,
+                address: req.body.address,
+                city: req.body.city,
+                state: req.body.state,
+                zip: req.body.zip,
+                country: req.body.country,
+                agreement_start_date: req.body.agreement_start_date,
+                agreement_end_date: req.body.agreement_end_date,
+                agreement_status: req.body.agreement_status,
+                agreement_type: req.body.agreement_type,
+                agreement_file: req.body.agreement_file,
+            }
+        });
+
+        await mail.sendVerificationEmail(user.email, verCode, username, tempPassword);
+
+        res.send({
+            ...user.toObject(),
+            tempPassword: tempPassword
+        });
+    } catch (err) {
+        console.error("Błąd podczas rejestracji:", err);
+        res.send(err);
+    }
+})
+
+router.get('/set-password', (req, res, next) => {
+    const token = req.query.token;
+    if (!token) {
+        return res.status(400).render('404', {
+            title: 'Brak tokenu',
+            icon: '/images/dyspoflex-ico.svg'
+        });
+    }
+
+    jwt.verify(token, process.env.ACCESS_TOKEN_SECRET, (err, decoded) => {
+        if (err) {
+            return res.status(400).render('404', {
+                title: 'Link aktywacyjny wygasł lub jest nieprawidłowy',
+                icon: '/images/dyspoflex-ico.svg'
+            });
+        }
+
+        // Sprawdzamy czy użytkownik z tym kodem istnieje i nie został jeszcze aktywowany
+        User.findOne({ ver_code: token }).then(user => {
+            if (!user) {
+                return res.status(400).render('404', {
+                    title: 'Konto zostało już aktywowane lub link jest nieaktualny',
+                    icon: '/images/dyspoflex-ico.svg'
+                });
+            }
+
+            res.render('set-password', {
+                title: 'Ustaw hasło',
+                icon: '/images/dyspoflex-ico.svg',
+                token: token
+            });
+        }).catch(err => {
+            res.status(500).render('404', {
+                title: 'Błąd serwera',
+                icon: '/images/dyspoflex-ico.svg'
+            });
+        });
+    });
+})
+
+router.post('/set-password', async (req, res, next) => {
+    const token = req.query.token;
+    const { password, confirm_password } = req.body;
+
+    if (!token) {
+        return res.status(400).render('404', {
+            title: 'Brak tokenu',
+            icon: '/images/dyspoflex-ico.svg'
+        });
+    }
+
+    if (!password || password !== confirm_password) {
+        return res.render('set-password', {
+            title: 'Ustaw hasło',
+            icon: '/images/dyspoflex-ico.svg',
+            token: token,
+            error: 'Hasła muszą być identyczne i nie mogą być puste.'
+        });
+    }
+
+    try {
+        // Weryfikacja poprawności i wygaśnięcia JWT
+        const decoded = jwt.verify(token, process.env.ACCESS_TOKEN_SECRET);
+
+        // Wyszukiwanie użytkownika po tokenie zapisanym w bazie
+        const user = await User.findOne({ ver_code: token });
+        if (!user) {
+            return res.status(400).render('404', {
+                title: 'Link aktywacyjny wygasł lub został już użyty',
+                icon: '/images/dyspoflex-ico.svg'
+            });
+        }
+
+        // Haszowanie nowego hasła użytkownika
+        const salt = await bcrypt.genSalt(saltRounds);
+        const hash = await bcrypt.hash(password, salt);
+
+        user.hash_password = hash;
+        user.is_verified = true;
+        user.ver_code = null; // Unieważnienie tokenu
+        await user.save();
+
+        // Generowanie tokenu sesji i logowanie użytkownika
+        const authToken = generateToken(user);
+        res.cookie('authcookie', authToken, { httpOnly: true, secure: true, sameSite: 'strict' });
+
+        res.redirect('/');
+    } catch (err) {
+        console.error("Błąd podczas ustawiania hasła:", err);
+        res.status(400).render('404', {
+            title: 'Link aktywacyjny wygasł lub jest nieprawidłowy',
+            icon: '/images/dyspoflex-ico.svg'
+        });
+    }
 })
 
 if (process.env.NODE_ENV === 'development') {
@@ -77,7 +246,7 @@ function createAdmin() {
 
             User.create({
                 username: username,
-                email: 'r.j.dabrowski@outlook.com',
+                email: 'admin@outlook.com',
                 hash_password: hash,
                 role: 'admin',
                 created_at: Date.now(),

@@ -1,0 +1,170 @@
+/* Styling for Registration Page - based on login.css */
+
+#reg-page-main {
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    padding: 2rem 1rem 80px 1rem;
+    /* Extra bottom padding to clear fixed footer */
+    min-height: calc(100vh - 100px);
+    /* Adjust based on header/footer */
+    box-sizing: border-box;
+}
+
+.reg-container {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+    width: 100%;
+    max-width: 900px;
+    /* Slightly wider for the two-column grid */
+    background-color: #ffffff;
+    padding: 2.5rem;
+    border-radius: 0.75rem;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+}
+
+.reg-title {
+    font-size: 2rem;
+    font-weight: 600;
+    color: #333333;
+    margin: 0 0 0.5rem 0;
+    text-align: center;
+}
+
+.reg-form {
+    display: grid;
+    grid-template-columns: max-content 1fr max-content 1fr;
+    gap: 1.25rem 1rem;
+    align-items: center;
+}
+
+/* Form controls styling based on login.css inputs */
+.reg-input-text,
+.reg-select,
+.reg-input-date,
+.reg-input-file {
+    padding: 0.85rem 1rem;
+    border: 1px solid #ccc;
+    border-radius: 0.5rem;
+    font-size: 0.95rem;
+    font-family: inherit;
+    width: 100%;
+    box-sizing: border-box;
+    background-color: #fff;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.reg-input-text:focus,
+.reg-select:focus,
+.reg-input-date:focus,
+.reg-input-file:focus {
+    outline: none;
+    border-color: #007bff;
+    box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.15);
+}
+
+/* Specific styling for file input to look cleaner */
+.reg-input-file {
+    padding: 0.7rem 1rem;
+    background-color: #f9f9f9;
+    cursor: pointer;
+}
+
+/* Labels styling */
+.reg-form label {
+    font-weight: 600;
+    color: #444;
+    font-size: 0.9rem;
+    text-align: right;
+    padding-right: 0.5rem;
+    user-select: none;
+}
+
+/* Button styling based on login-button but with premium colors */
+.reg-button {
+    grid-column: span 4;
+    justify-self: center;
+    width: 100%;
+    max-width: 320px;
+    padding: 1rem;
+    background-color: #007bff;
+    color: #fff;
+    border: 1px solid #007bff;
+    border-radius: 0.5rem;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.2s ease, transform 0.1s ease, box-shadow 0.2s ease;
+    margin-top: 1rem;
+}
+
+.reg-button:hover {
+    background-color: #0056b3;
+    border-color: #0056b3;
+    box-shadow: 0 4px 12px rgba(0, 123, 255, 0.2);
+}
+
+.reg-button:active {
+    transform: scale(0.98);
+}
+
+/* Alerts matching login.css but with improved styling */
+.error {
+    grid-column: span 4;
+    color: #721c24;
+    text-align: center;
+    font-size: 0.9rem;
+    font-weight: bold;
+    background-color: #f8d7da;
+    padding: 1rem;
+    border-radius: 0.5rem;
+    border: 1px solid #f5c6cb;
+    margin: 0 0 1rem 0;
+}
+
+.success {
+    grid-column: span 4;
+    color: #155724;
+    text-align: center;
+    font-size: 0.9rem;
+    font-weight: bold;
+    background-color: #d4edda;
+    padding: 1rem;
+    border-radius: 0.5rem;
+    border: 1px solid #c3e6cb;
+    margin: 0 0 1rem 0;
+}
+
+/* Responsive adjustments */
+@media (max-width: 900px) {
+    .reg-container {
+        padding: 1.5rem;
+    }
+
+    .reg-form {
+        grid-template-columns: 1fr;
+        gap: 0.5rem;
+        align-items: stretch;
+    }
+
+    .reg-form label {
+        text-align: left;
+        padding-right: 0;
+        margin-top: 0.5rem;
+    }
+
+    .reg-form label:first-of-type {
+        margin-top: 0;
+    }
+
+    .reg-button,
+    .error,
+    .success {
+        grid-column: span 1;
+    }
+
+    .reg-button {
+        max-width: 100%;
+    }
+}

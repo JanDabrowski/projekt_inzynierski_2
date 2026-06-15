@@ -29,7 +29,7 @@ app.use("/", userRouter)
 app.get('/', authenticateToken, (req, res) => {
     res.render('index', {
         title: 'Strona główna',
-        icon: '/favicon.ico',
+        icon: '/images/dyspoflex-ico.svg',
         user: req.user
     })
 })
@@ -37,7 +37,7 @@ app.get('/', authenticateToken, (req, res) => {
 app.use(authenticateToken, (req, res, next) => {
     res.status(404).render('404', {
         title: 'Strona nie znaleziona',
-        icon: '/favicon.ico',
+        icon: '/images/dyspoflex-ico.svg',
         user: req.user
     })
 })

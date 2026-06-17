@@ -21,7 +21,7 @@ async function sendVerificationEmail(email, ver_code, username, password) {
                     </div>
                     <p>Aby móc się zalogować, musisz najpierw aktywować swoje konto klikając w poniższy przycisk:</p>
                     <div style="text-align: center; margin: 25px 0;">
-                        <a href="http://localhost:3000/set-password?token=${ver_code}" style="background-color: #007bff; color: white; padding: 12px 24px; text-decoration: none; border-radius: 5px; font-weight: bold; display: inline-block;">Aktywuj konto</a>
+                        <a href="https://dyspoflex.pl/set-password?token=${ver_code}" style="background-color: #007bff; color: white; padding: 12px 24px; text-decoration: none; border-radius: 5px; font-weight: bold; display: inline-block;">Aktywuj konto</a>
                     </div>
                     <p style="color: #6c757d; font-size: 0.85rem; text-align: center;">Wiadomość wygenerowana automatycznie przez Dyspoflex. Proszę nie odpowiadać na tę wiadomość.</p>
                 </div>
@@ -38,36 +38,4 @@ async function sendVerificationEmail(email, ver_code, username, password) {
     }
 }
 
-async function sendPasswordResetEmail(email, reset_token, host) {
-    console.log("Sending password reset email via Resend to:", email);
-    try {
-        const response = await resend.emails.send({
-            from: 'Dyspoflex <onboarding@resend.dev>',
-            to: 'r.j.dabrowski@outlook.com',
-            subject: 'Resetowanie hasła - Dyspoflex',
-            html: `
-                <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eee; border-radius: 10px;">
-                    <h2 style="color: #007bff; text-align: center;">Resetowanie hasła w Dyspoflex</h2>
-                    <img src="https://dyspoflex.pl/images/dyspoflex-logo.png" alt="Dyspoflex Logo" style="height: 100px; margin: 0 auto; display: block;">
-                    <p>Otrzymaliśmy prośbę o zresetowanie hasła do Twojego konta w systemie Dyspoflex.</p>
-                    <p>Aby zresetować hasło, kliknij w poniższy przycisk (link jest ważny przez 1 godzinę):</p>
-                    <div style="text-align: center; margin: 25px 0;">
-                        <a href="http://${host}/reset-password?token=${reset_token}" style="background-color: #007bff; color: white; padding: 12px 24px; text-decoration: none; border-radius: 5px; font-weight: bold; display: inline-block;">Zresetuj hasło</a>
-                    </div>
-                    <p>Jeśli nie prosiłeś o zresetowanie hasła, zignoruj tę wiadomość.</p>
-                    <p style="color: #6c757d; font-size: 0.85rem; text-align: center;">Wiadomość wygenerowana automatycznie przez Dyspoflex. Proszę nie odpowiadać na tę wiadomość.</p>
-                </div>
-            `
-        });
-
-        if (response.error) {
-            console.error("Resend API error (reset):", response.error);
-        } else {
-            console.log("Resend API success (reset):", response.data);
-        }
-    } catch (err) {
-        console.error("Failed to send password reset email:", err);
-    }
-}
-
-module.exports = { sendVerificationEmail, sendPasswordResetEmail }
+module.exports = { sendVerificationEmail }

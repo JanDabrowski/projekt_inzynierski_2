@@ -5,12 +5,12 @@ services:
     build: .
     container_name: dyspoflex_app
     ports:
-      - "3000:3000"
+      - "443:443"
     environment:
       - DB_HOST=db
       - DB_PORT=27017
       - DB_NAME=dyspoflex_db
-      - APP_PORT=3000
+      - APP_PORT=443
       - ACCESS_TOKEN_SECRET=secret
       - NODE_ENV=development
       - RESEND_API_KEY=re_VeDi257G_Az83DQ9hGHKmZ5zdoPM51QwV

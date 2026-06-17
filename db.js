@@ -23,6 +23,7 @@ const User = mongoose.model(
         organization: String,
         ver_code: String,
         is_verified: Boolean,
+        reset_token: String,
         meta: {
             first_name: String,
             last_name: String,

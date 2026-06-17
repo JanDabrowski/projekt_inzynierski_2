@@ -21,7 +21,9 @@ router.post("/login", (req, res, next) => {
         username: req.body.username
     }).then(user => {
         if (user) {
+            console.log(user.hash_password)
             bcrypt.compare(req.body.password, user.hash_password, (err, result) => {
+                console.log(result)
                 if (result) {
                     const token = generateToken(user)
                     res.cookie('authcookie', token, { httpOnly: true, secure: true, sameSite: 'strict' })
@@ -67,7 +69,6 @@ router.post("/reg", authenticateToken, async (req, res, next) => {
     const username = req.body.email;
 
     try {
-        // Generowanie tokenu JWT jako kodu weryfikacyjnego (ważny 24h)
         let verCode;
         let isUnique = false;
         while (!isUnique) {
@@ -82,7 +83,7 @@ router.post("/reg", authenticateToken, async (req, res, next) => {
             }
         }
 
-        const tempPassword = crypto.randomBytes(6).toString('hex'); // 12-znakowe losowe hasło tymczasowe
+        const tempPassword = crypto.randomBytes(6).toString('hex');
 
         const salt = await bcrypt.genSalt(saltRounds);
         const hash = await bcrypt.hash(tempPassword, salt);
@@ -143,7 +144,6 @@ router.get('/set-password', (req, res, next) => {
             });
         }
 
-        // Sprawdzamy czy użytkownik z tym kodem istnieje i nie został jeszcze aktywowany
         User.findOne({ ver_code: token }).then(user => {
             if (!user) {
                 return res.status(400).render('404', {
@@ -187,10 +187,8 @@ router.post('/set-password', async (req, res, next) => {
     }
 
     try {
-        // Weryfikacja poprawności i wygaśnięcia JWT
         const decoded = jwt.verify(token, process.env.ACCESS_TOKEN_SECRET);
 
-        // Wyszukiwanie użytkownika po tokenie zapisanym w bazie
         const user = await User.findOne({ ver_code: token });
         if (!user) {
             return res.status(400).render('404', {
@@ -199,16 +197,14 @@ router.post('/set-password', async (req, res, next) => {
             });
         }
 
-        // Haszowanie nowego hasła użytkownika
         const salt = await bcrypt.genSalt(saltRounds);
         const hash = await bcrypt.hash(password, salt);
 
         user.hash_password = hash;
         user.is_verified = true;
-        user.ver_code = null; // Unieważnienie tokenu
+        user.ver_code = null;
         await user.save();
 
-        // Generowanie tokenu sesji i logowanie użytkownika
         const authToken = generateToken(user);
         res.cookie('authcookie', authToken, { httpOnly: true, secure: true, sameSite: 'strict' });
 
@@ -217,6 +213,158 @@ router.post('/set-password', async (req, res, next) => {
         console.error("Błąd podczas ustawiania hasła:", err);
         res.status(400).render('404', {
             title: 'Link aktywacyjny wygasł lub jest nieprawidłowy',
+            icon: '/images/dyspoflex-ico.svg'
+        });
+    }
+})
+
+router.get("/forgot-password", (req, res, next) => {
+    res.render('forgot-password', {
+        title: 'Odzyskiwanie hasła',
+        icon: '/images/dyspoflex-ico.svg'
+    });
+})
+
+router.post("/forgot-password", async (req, res, next) => {
+    const { email } = req.body;
+    if (!email) {
+        return res.render('forgot-password', {
+            title: 'Odzyskiwanie hasła',
+            icon: '/images/dyspoflex-ico.svg',
+            error: 'Proszę wprowadzić adres e-mail.'
+        });
+    }
+
+    try {
+        const user = await User.findOne({ email: email });
+        if (!user) {
+            // To avoid email enumeration, we show a generic success message
+            return res.render('forgot-password', {
+                title: 'Odzyskiwanie hasła',
+                icon: '/images/dyspoflex-ico.svg',
+                success: 'Jeśli podany adres e-mail istnieje w systemie, wysłaliśmy na niego link do resetowania hasła.'
+            });
+        }
+
+        const resetToken = jwt.sign(
+            { email: user.email, purpose: 'reset-password', timestamp: Date.now() },
+            process.env.ACCESS_TOKEN_SECRET,
+            { expiresIn: '1h' }
+        );
+
+        user.reset_token = resetToken;
+        await user.save();
+
+        const host = req.headers.host || 'localhost:3000';
+        await mail.sendPasswordResetEmail(user.email, resetToken, host);
+
+        res.render('forgot-password', {
+            title: 'Odzyskiwanie hasła',
+            icon: '/images/dyspoflex-ico.svg',
+            success: 'Jeśli podany adres e-mail istnieje w systemie, wysłaliśmy na niego link do resetowania hasła.'
+        });
+    } catch (err) {
+        console.error("Błąd podczas odzyskiwania hasła:", err);
+        res.render('forgot-password', {
+            title: 'Odzyskiwanie hasła',
+            icon: '/images/dyspoflex-ico.svg',
+            error: 'Wystąpił błąd serwera. Spróbuj ponownie.'
+        });
+    }
+})
+
+router.get('/reset-password', (req, res, next) => {
+    const token = req.query.token;
+    if (!token) {
+        return res.status(400).render('404', {
+            title: 'Brak tokenu',
+            icon: '/images/dyspoflex-ico.svg'
+        });
+    }
+
+    jwt.verify(token, process.env.ACCESS_TOKEN_SECRET, (err, decoded) => {
+        if (err || decoded.purpose !== 'reset-password') {
+            return res.status(400).render('404', {
+                title: 'Link resetujący wygasł lub jest nieprawidłowy',
+                icon: '/images/dyspoflex-ico.svg'
+            });
+        }
+
+        User.findOne({ reset_token: token }).then(user => {
+            if (!user) {
+                return res.status(400).render('404', {
+                    title: 'Link resetujący wygasł lub został już użyty',
+                    icon: '/images/dyspoflex-ico.svg'
+                });
+            }
+
+            res.render('reset-password', {
+                title: 'Zresetuj hasło',
+                icon: '/images/dyspoflex-ico.svg',
+                token: token
+            });
+        }).catch(err => {
+            res.status(500).render('404', {
+                title: 'Błąd serwera',
+                icon: '/images/dyspoflex-ico.svg'
+            });
+        });
+    });
+})
+
+router.post('/reset-password', async (req, res, next) => {
+    const token = req.query.token;
+    const { password, confirm_password } = req.body;
+
+    if (!token) {
+        return res.status(400).render('404', {
+            title: 'Brak tokenu',
+            icon: '/images/dyspoflex-ico.svg'
+        });
+    }
+
+    if (!password || password !== confirm_password) {
+        return res.render('reset-password', {
+            title: 'Zresetuj hasło',
+            icon: '/images/dyspoflex-ico.svg',
+            token: token,
+            error: 'Hasła muszą być identyczne i nie mogą być puste.'
+        });
+    }
+
+    try {
+        const decoded = jwt.verify(token, process.env.ACCESS_TOKEN_SECRET);
+        if (decoded.purpose !== 'reset-password') {
+            return res.status(400).render('404', {
+                title: 'Link resetujący wygasł lub jest nieprawidłowy',
+                icon: '/images/dyspoflex-ico.svg'
+            });
+        }
+
+        const user = await User.findOne({ reset_token: token });
+        if (!user) {
+            return res.status(400).render('404', {
+                title: 'Link resetujący wygasł lub został już użyty',
+                icon: '/images/dyspoflex-ico.svg'
+            });
+        }
+
+        const salt = await bcrypt.genSalt(saltRounds);
+        const hash = await bcrypt.hash(password, salt);
+
+        user.hash_password = hash;
+        user.reset_token = null;
+        await user.save();
+
+        res.render('login', {
+            title: 'Logowanie',
+            icon: '/images/dyspoflex-ico.svg',
+            success: 'Hasło zostało pomyślnie zresetowane. Zaloguj się za pomocą nowego hasła.'
+        });
+    } catch (err) {
+        console.error("Błąd podczas resetowania hasła:", err);
+        res.status(400).render('404', {
+            title: 'Link resetujący wygasł lub jest nieprawidłowy',
             icon: '/images/dyspoflex-ico.svg'
         });
     }

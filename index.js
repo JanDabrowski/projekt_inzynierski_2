@@ -11,6 +11,7 @@ const config = require('./config')
 const db = require('./db')
 
 const userRouter = require("./routers/user")
+const adminRouter = require("./routers/admin")
 const { authenticateToken } = require("./middleware/jwt")
 
 const app = express()
@@ -25,12 +26,14 @@ hbs.registerPartials(path.join(__dirname, 'views', 'partials'))
 db.connectDB()
 
 app.use("/", userRouter)
+app.use("/", adminRouter)
 
 app.get('/', authenticateToken, (req, res) => {
     res.render('index', {
         title: 'Strona główna',
         icon: '/images/dyspoflex-ico.svg',
-        user: req.user
+        user: req.user,
+        admin: req.user.role === 'admin'
     })
 })
 
@@ -38,7 +41,8 @@ app.use(authenticateToken, (req, res, next) => {
     res.status(404).render('404', {
         title: 'Strona nie znaleziona',
         icon: '/images/dyspoflex-ico.svg',
-        user: req.user
+        user: req.user,
+        admin: req.user.role === 'admin'
     })
 })
 

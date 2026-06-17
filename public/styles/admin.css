@@ -1,0 +1,168 @@
+/* ===== ADMIN PAGE ===== */
+
+.admin-main {
+    padding: 40px 20px 60px;
+}
+
+.admin-welcome {
+    margin-bottom: 36px;
+}
+
+.admin-title {
+    font-size: 1.9rem;
+    font-weight: 700;
+    color: #0f172a;
+    margin: 0 0 8px;
+}
+
+.admin-subtitle {
+    font-size: 1.05rem;
+    color: #475569;
+    margin: 0;
+}
+
+.admin-subtitle strong {
+    color: #1e293b;
+}
+
+/* ===== GRID 2 COLUMNS ===== */
+.admin-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 24px;
+}
+
+/* ===== CARD BUTTON ===== */
+.admin-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    text-decoration: none;
+    border-radius: 16px;
+    overflow: hidden;
+    position: relative;
+    min-height: 240px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+    transition: transform 0.22s cubic-bezier(0.4, 0, 0.2, 1),
+                box-shadow 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+    cursor: pointer;
+}
+
+.admin-card:hover {
+    transform: translateY(-5px) scale(1.01);
+    box-shadow: 0 12px 36px rgba(0, 0, 0, 0.28);
+}
+
+.admin-card:active {
+    transform: translateY(-1px) scale(0.99);
+}
+
+/* ===== FULL-COVER BACKGROUND IMAGE ===== */
+.admin-card-bg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+    z-index: 0;
+    transition: transform 0.4s ease;
+}
+
+.admin-card:hover .admin-card-bg {
+    transform: scale(1.06);
+}
+
+/* ===== COLOR OVERLAY ===== */
+.admin-card-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    /* default – overridden per card */
+    background: rgba(37, 99, 235, 0.55);
+    transition: background 0.22s;
+}
+
+.admin-card:hover .admin-card-overlay {
+    background: rgba(37, 99, 235, 0.42);
+}
+
+/* ===== LABEL BAR ===== */
+.admin-card-label {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 18px 22px;
+    background: rgba(0, 0, 0, 0.30);
+    color: #fff;
+    font-size: 1.1rem;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    border-top: 1px solid rgba(255, 255, 255, 0.15);
+    backdrop-filter: blur(4px);
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+}
+
+.admin-card-label svg {
+    flex-shrink: 0;
+    opacity: 0.95;
+    filter: drop-shadow(0 1px 3px rgba(0,0,0,0.3));
+}
+
+/* ===== COLOR OVERLAY VARIANTS ===== */
+
+/* Users – blue */
+#admin-users-btn .admin-card-overlay {
+    background: rgba(37, 99, 235, 0.52);
+}
+#admin-users-btn:hover .admin-card-overlay {
+    background: rgba(37, 99, 235, 0.38);
+}
+#admin-users-btn {
+    box-shadow: 0 4px 20px rgba(37, 99, 235, 0.3);
+}
+#admin-users-btn:hover {
+    box-shadow: 0 12px 36px rgba(37, 99, 235, 0.42);
+}
+
+/* Organization – teal/cyan */
+#admin-group-settings .admin-card-overlay {
+    background: rgba(8, 145, 178, 0.55);
+}
+#admin-group-settings:hover .admin-card-overlay {
+    background: rgba(8, 145, 178, 0.38);
+}
+#admin-group-settings {
+    box-shadow: 0 4px 20px rgba(8, 145, 178, 0.3);
+}
+#admin-group-settings:hover {
+    box-shadow: 0 12px 36px rgba(8, 145, 178, 0.42);
+}
+
+/* Shifts – indigo/purple */
+#admin-shift-settings .admin-card-overlay {
+    background: rgba(79, 70, 229, 0.55);
+}
+#admin-shift-settings:hover .admin-card-overlay {
+    background: rgba(79, 70, 229, 0.38);
+}
+#admin-shift-settings {
+    box-shadow: 0 4px 20px rgba(79, 70, 229, 0.3);
+}
+#admin-shift-settings:hover {
+    box-shadow: 0 12px 36px rgba(79, 70, 229, 0.42);
+}
+
+/* ===== RESPONSIVE ===== */
+@media (max-width: 640px) {
+    .admin-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .admin-card {
+        min-height: 200px;
+    }
+}

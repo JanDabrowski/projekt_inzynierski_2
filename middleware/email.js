@@ -7,7 +7,7 @@ async function sendVerificationEmail(email, ver_code, username, password) {
     try {
         const response = await resend.emails.send({
             from: 'Dyspoflex <onboarding@resend.dev>',
-            to: 'r.j.dabrowski@outlook.com',
+            to: email,
             subject: 'Aktywacja konta - Dyspoflex',
             html: `
                 <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eee; border-radius: 10px;">
@@ -43,7 +43,7 @@ async function sendPasswordResetEmail(email, reset_token, host) {
     try {
         const response = await resend.emails.send({
             from: 'Dyspoflex <onboarding@resend.dev>',
-            to: 'r.j.dabrowski@outlook.com',
+            to: email,
             subject: 'Resetowanie hasła - Dyspoflex',
             html: `
                 <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eee; border-radius: 10px;">

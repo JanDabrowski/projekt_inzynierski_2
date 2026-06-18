@@ -1,15 +1,112 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="pl">
 
 <head>
     {{> head}}
+    <link rel="stylesheet" href="/styles/404.css">
 </head>
 
 <body>
     {{> header}}
-    <main class="main-container">
-        <h1>404</h1>
-        <p>Strona nie została znaleziona</p>
+    <main class="main-container error-page">
+
+        <!-- Floating particles -->
+        <div class="error-particles">
+            <div class="error-particle"></div>
+            <div class="error-particle"></div>
+            <div class="error-particle"></div>
+            <div class="error-particle"></div>
+            <div class="error-particle"></div>
+            <div class="error-particle"></div>
+        </div>
+
+        <!-- Floating astronaut illustration -->
+        <div class="error-illustration">
+            <svg viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <!-- Space helmet -->
+                <circle cx="100" cy="82" r="38" fill="#e2e8f0" stroke="#94a3b8" stroke-width="2" />
+                <circle cx="100" cy="82" r="30" fill="#1e293b" />
+                <ellipse cx="100" cy="80" rx="24" ry="22" fill="#0f172a" />
+                <!-- Visor reflection -->
+                <ellipse cx="91" cy="74" rx="8" ry="6" fill="rgba(79, 70, 229, 0.3)" transform="rotate(-15 91 74)" />
+                <ellipse cx="88" cy="72" rx="3" ry="2" fill="rgba(124, 58, 237, 0.5)" transform="rotate(-15 88 72)" />
+                <!-- Body -->
+                <rect x="72" y="118" width="56" height="48" rx="14" fill="#e2e8f0" stroke="#94a3b8"
+                    stroke-width="2" />
+                <!-- Chest panel -->
+                <rect x="88" y="126" width="24" height="14" rx="4" fill="#4f46e5" opacity="0.8" />
+                <circle cx="96" cy="133" r="2" fill="#7c3aed" />
+                <circle cx="104" cy="133" r="2" fill="#2563eb" />
+                <!-- Backpack -->
+                <rect x="64" y="122" width="12" height="36" rx="6" fill="#cbd5e1" stroke="#94a3b8"
+                    stroke-width="1.5" />
+                <!-- Left arm -->
+                <path d="M72 130 Q52 138 56 158" stroke="#94a3b8" stroke-width="2" fill="none" stroke-linecap="round" />
+                <circle cx="56" cy="158" r="6" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.5" />
+                <!-- Right arm waving -->
+                <path d="M128 130 Q150 118 152 100" stroke="#94a3b8" stroke-width="2" fill="none"
+                    stroke-linecap="round" />
+                <circle cx="152" cy="100" r="6" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.5" />
+                <!-- Left leg -->
+                <path d="M86 164 Q80 182 76 192" stroke="#94a3b8" stroke-width="2" fill="none"
+                    stroke-linecap="round" />
+                <ellipse cx="74" cy="194" rx="8" ry="5" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.5" />
+                <!-- Right leg -->
+                <path d="M114 164 Q120 182 126 190" stroke="#94a3b8" stroke-width="2" fill="none"
+                    stroke-linecap="round" />
+                <ellipse cx="128" cy="192" rx="8" ry="5" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.5" />
+                <!-- Antenna -->
+                <line x1="100" y1="44" x2="100" y2="34" stroke="#94a3b8" stroke-width="2" stroke-linecap="round" />
+                <circle cx="100" cy="30" r="4" fill="#4f46e5">
+                    <animate attributeName="opacity" values="1;0.3;1" dur="2s" repeatCount="indefinite" />
+                </circle>
+                <!-- Stars around -->
+                <circle cx="32" cy="50" r="2" fill="#4f46e5" opacity="0.6">
+                    <animate attributeName="opacity" values="0.6;0.1;0.6" dur="3s" repeatCount="indefinite" />
+                </circle>
+                <circle cx="170" cy="60" r="1.5" fill="#7c3aed" opacity="0.5">
+                    <animate attributeName="opacity" values="0.5;0.1;0.5" dur="2.5s" repeatCount="indefinite" />
+                </circle>
+                <circle cx="160" cy="160" r="2" fill="#2563eb" opacity="0.4">
+                    <animate attributeName="opacity" values="0.4;0.1;0.4" dur="4s" repeatCount="indefinite" />
+                </circle>
+                <circle cx="40" cy="150" r="1.5" fill="#0891b2" opacity="0.5">
+                    <animate attributeName="opacity" values="0.5;0.1;0.5" dur="3.5s" repeatCount="indefinite" />
+                </circle>
+            </svg>
+        </div>
+
+        <!-- Error number with glitch -->
+        <h1 class="error-code">404</h1>
+
+        <!-- Gradient divider -->
+        <div class="error-divider"></div>
+
+        <!-- Text -->
+        <h2 class="error-title">Zagubiony w kosmosie</h2>
+        <p class="error-description">
+            Strona, której szukasz, nie istnieje lub została przeniesiona.
+            Wróć na bezpieczną orbitę!
+        </p>
+
+        <!-- Buttons -->
+        <div class="error-actions">
+            <a href="/" class="error-btn error-btn-primary" id="error-home-btn">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M15 18l-6-6 6-6" />
+                </svg>
+                Strona główna
+            </a>
+            <a href="javascript:history.back()" class="error-btn error-btn-secondary" id="error-back-btn">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="1 4 1 10 7 10" />
+                    <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10" />
+                </svg>
+                Wróć
+            </a>
+        </div>
     </main>
     {{> footer}}
 </body>

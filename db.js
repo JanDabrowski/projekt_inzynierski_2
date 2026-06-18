@@ -45,24 +45,28 @@ const User = mongoose.model(
     'User',
 )
 
-const Organization = new Schema({
-    name: String,
-    address: String,
-    city: String,
-    state: String,
-    zip: String,
-    country: String,
-    tax_id: String,
-    phone: String,
-    email: String,
-    logo: String,
-    created_at: Date,
-    updated_at: Date,
-    settings: {
-        availability_to_days: Number,
-        shifts: Array,
-    }
-})
+const Organization = mongoose.model(
+    'Organization',
+    new Schema({
+        name: String,
+        address: String,
+        city: String,
+        state: String,
+        zip: String,
+        country: String,
+        tax_id: String,
+        logo: String,
+        created_at: Date,
+        updated_at: Date,
+        settings: {
+            availability_to_days: Number,
+            shifts: Array,
+        }
+    }),
+    'Organization',
+    true,
+    'Organization',
+)
 
 const WorkSchedule = new Schema({
     organization: String,

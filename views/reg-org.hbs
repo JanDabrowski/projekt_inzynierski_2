@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+{{> head}}
+
+<body>
+    {{> header}}
+    <main class="main-container" id="reg-page-main">
+        <div class="reg-container">
+            <h1 class="reg-title">Zarejestruj organizację</h1>
+            <form class="reg-form" action="/admin/organizations/register" method="post">
+                {{#if error}}
+                <p class="error">{{error}}</p>
+                {{/if}}
+                {{#if success}}
+                <p class="success">{{success}}</p>
+                {{/if}}
+                <label for="name">Nazwa organizacji</label>
+                <input class="reg-input-text" type="text" name="name" placeholder="Nazwa organizacji" required>
+
+                <label for="address">Adres</label>
+                <input class="reg-input-text" type="text" name="address" placeholder="Adres" required>
+
+                <label for="city">Miasto</label>
+                <input class="reg-input-text" type="text" name="city" placeholder="Miasto" required>
+
+                <label for="state">Województwo</label>
+                <input class="reg-input-text" type="text" name="state" placeholder="Województwo" required>
+
+                <label for="zip">Kod pocztowy</label>
+                <input class="reg-input-text" type="text" name="zip" placeholder="Kod pocztowy" required>
+
+                <label for="country">Kraj</label>
+                <input class="reg-input-text" type="text" name="country" placeholder="Kraj" required>
+
+                <label for="tax_id">NIP</label>
+                <input class="reg-input-text" type="text" name="tax_id" placeholder="NIP" required>
+
+                <label for="availability_to_days">Dzień miesiąca na podanie dyspozycyjności (wyprzedzenie)</label>
+                <input class="reg-input-text" type="number" name="availability_to_days" placeholder="np. 14">
+                <button class="reg-button" type="submit">Zarejestruj</button>
+            </form>
+        </div>
+    </main>
+    {{> footer}}
+</body>
+
+</html>

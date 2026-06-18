@@ -3,7 +3,7 @@ const express = require("express")
 const router = express.Router()
 const bcrypt = require('bcrypt')
 const jwt = require('jsonwebtoken')
-const { authenticateToken, generateToken } = require("../middleware/jwt")
+const { authenticateToken, generateToken, getCookieOptions } = require("../middleware/jwt")
 const mail = require("../middleware/email")
 
 const saltRounds = 10;
@@ -26,7 +26,7 @@ router.post("/login", (req, res, next) => {
                 console.log(result)
                 if (result) {
                     const token = generateToken(user)
-                    res.cookie('authcookie', token, { httpOnly: true, secure: true, sameSite: 'strict' })
+                    res.cookie('authcookie', token, getCookieOptions(req))
                     res.redirect('/')
                 } else {
                     res.status(401).render('login', {
@@ -67,7 +67,14 @@ router.get("/reg", authenticateToken, (req, res, next) => {
 router.post("/reg", authenticateToken, async (req, res, next) => {
     const crypto = require('crypto');
     const username = req.body.email;
-
+    const existingUser = await User.findOne({ username: username });
+    if (existingUser) {
+        return res.status(400).render('reg', {
+            title: 'Rejestracja',
+            icon: '/images/dyspoflex-ico.svg',
+            error: 'Użytkownik o podanym adresie e-mail już istnieje.'
+        })
+    }
     try {
         let verCode;
         let isUnique = false;
@@ -206,7 +213,7 @@ router.post('/set-password', async (req, res, next) => {
         await user.save();
 
         const authToken = generateToken(user);
-        res.cookie('authcookie', authToken, { httpOnly: true, secure: true, sameSite: 'strict' });
+        res.cookie('authcookie', authToken, getCookieOptions(req));
 
         res.redirect('/');
     } catch (err) {
@@ -374,9 +381,9 @@ if (process.env.NODE_ENV === 'development') {
     User.findOne({
         username: 'admin'
     }).then(user => {
-        console.log('Admin juz istnieje')
-    }).catch(err => {
-        createAdmin()
+        if (user === null) {
+            createAdmin()
+        }
     })
 }
 
@@ -399,7 +406,7 @@ function createAdmin() {
                 role: 'admin',
                 created_at: Date.now(),
                 updated_at: Date.now(),
-                organization: 'firma1',
+                organization: 'global',
                 ver_code: null,
                 is_verified: false,
                 meta: {

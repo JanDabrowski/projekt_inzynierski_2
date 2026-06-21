@@ -6,6 +6,7 @@ const cookieParser = require('cookie-parser')
 const bodyParser = require('body-parser')
 const jwt = require('jsonwebtoken')
 const bcrypt = require('bcrypt')
+const https = require('https')
 
 const config = require('./config')
 const db = require('./db')
@@ -13,6 +14,12 @@ const db = require('./db')
 const userRouter = require("./routers/user")
 const adminRouter = require("./routers/admin")
 const { authenticateToken } = require("./middleware/jwt")
+
+const httpsServer = https.createServer({
+    key:fs.readFileSync(path.join(__dirname, 'ssl', 'server.key')),
+    cert:fs.readFileSync(path.join(__dirname, 'ssl', 'certificate.crt')),
+    ca:fs.readFileSync(path.join(__dirname, 'ssl', 'intermediate.crt'))
+}, app);
 
 const app = express()
 
@@ -46,6 +53,6 @@ app.use(authenticateToken, (req, res, next) => {
     })
 })
 
-app.listen(config.app_port, () => {
+httpsServer.listen(config.app_port, () => {
     console.log("Serwer nasłuchuje na porcie " + config.app_port)
 })

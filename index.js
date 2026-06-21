@@ -18,11 +18,13 @@ const { authenticateToken } = require("./middleware/jwt")
 
 const app = express()
 
+if (process.env.NODE_ENV == 'production') {
 const httpsServer = https.createServer({
     key:fs.readFileSync(path.join(__dirname, 'ssl', 'dyspoflex.pl.key.txt')),
     cert:fs.readFileSync(path.join(__dirname, 'ssl', 'dyspoflex.pl.certificate.pem')),
     ca:fs.readFileSync(path.join(__dirname, 'ssl', 'dyspoflex.pl.intermediate.pem'))
 }, app);
+}
 
 app.set("view engine", "hbs")
 app.set("views", path.join(__dirname, "views"))
@@ -54,6 +56,12 @@ app.use(authenticateToken, (req, res, next) => {
     })
 })
 
-httpsServer.listen(config.app_port, () => {
-    console.log("Serwer nasłuchuje na porcie " + config.app_port)
-})
+if (process.env.NODE_ENV == 'production') {
+    httpsServer.listen(config.app_port, () => {
+        console.log("Serwer nasłuchuje na porcie " + config.app_port)
+    })
+} else {
+    app.listen(config.app_port, () => {
+        console.log("Serwer nasłuchuje na porcie " + config.app_port)
+    })
+}

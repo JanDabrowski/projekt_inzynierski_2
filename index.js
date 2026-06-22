@@ -18,12 +18,13 @@ const { authenticateToken } = require("./middleware/jwt")
 
 const app = express()
 
+let httpsServer
 if (process.env.NODE_ENV == 'production') {
-const httpsServer = https.createServer({
-    key:fs.readFileSync(path.join(__dirname, 'ssl', 'dyspoflex.pl.key.txt')),
-    cert:fs.readFileSync(path.join(__dirname, 'ssl', 'dyspoflex.pl.certificate.pem')),
-    ca:fs.readFileSync(path.join(__dirname, 'ssl', 'dyspoflex.pl.intermediate.pem'))
-}, app);
+    httpsServer = https.createServer({
+        key: fs.readFileSync(path.join(__dirname, 'ssl', 'dyspoflex.pl.key.txt')),
+        cert: fs.readFileSync(path.join(__dirname, 'ssl', 'dyspoflex.pl.certificate.pem')),
+        ca: fs.readFileSync(path.join(__dirname, 'ssl', 'dyspoflex.pl.intermediate.pem'))
+    }, app);
 }
 
 app.set("view engine", "hbs")

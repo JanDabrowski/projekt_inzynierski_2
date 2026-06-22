@@ -3,11 +3,16 @@ const config = require('./config')
 const Schema = mongoose.Schema
 
 const connectDB = async () => {
-    try {
-        await mongoose.connect(`mongodb://${config.DB_HOST}:${config.DB_PORT}/${config.DB_NAME}`)
-        console.log('MongoDB connected')
-    } catch (error) {
-        console.error(error)
+    const dbUri = `mongodb://${config.DB_HOST}:${config.DB_PORT}/${config.DB_NAME}`
+    while (true) {
+        try {
+            await mongoose.connect(dbUri)
+            console.log('MongoDB connected')
+            break
+        } catch (error) {
+            console.error('Failed to connect to MongoDB, retrying in 5 seconds...', error.message)
+            await new Promise(resolve => setTimeout(resolve, 5000))
+        }
     }
 }
 

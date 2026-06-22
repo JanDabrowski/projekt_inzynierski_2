@@ -33,7 +33,7 @@ app.use(cookieParser());
 app.use(bodyParser.urlencoded({ extended: false }));
 hbs.registerPartials(path.join(__dirname, 'views', 'partials'))
 
-db.connectDB()
+
 
 app.use("/", userRouter)
 app.use("/", adminRouter)
@@ -56,12 +56,14 @@ app.use(authenticateToken, (req, res, next) => {
     })
 })
 
-if (process.env.NODE_ENV == 'production') {
-    httpsServer.listen(config.app_port, () => {
-        console.log("Serwer nasłuchuje na porcie " + config.app_port)
-    })
-} else {
-    app.listen(config.app_port, () => {
-        console.log("Serwer nasłuchuje na porcie " + config.app_port)
-    })
-}
+db.connectDB().then(() => {
+    if (process.env.NODE_ENV == 'production') {
+        httpsServer.listen(config.app_port, () => {
+            console.log("Serwer nasłuchuje na porcie " + config.app_port)
+        })
+    } else {
+        app.listen(config.app_port, () => {
+            console.log("Serwer nasłuchuje na porcie " + config.app_port)
+        })
+    }
+})

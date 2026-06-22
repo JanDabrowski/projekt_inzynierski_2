@@ -1,4 +1,5 @@
 const User = require("../db").User
+const mongoose = require('mongoose')
 const express = require("express")
 const router = express.Router()
 const bcrypt = require('bcrypt')
@@ -377,14 +378,26 @@ router.post('/reset-password', async (req, res, next) => {
     }
 })
 
-if (process.env.NODE_ENV === 'development') {
+const checkAndCreateAdmin = () => {
     User.findOne({
         username: 'admin'
     }).then(user => {
         if (user === null) {
             createAdmin()
         }
-    })
+    }).catch(err => {
+        console.error("Failed to check or create admin user:", err);
+    });
+};
+
+if (process.env.NODE_ENV === 'development') {
+    if (mongoose.connection.readyState === 1) {
+        checkAndCreateAdmin();
+    } else {
+        mongoose.connection.once('open', () => {
+            checkAndCreateAdmin();
+        });
+    }
 }
 
 function createAdmin() {

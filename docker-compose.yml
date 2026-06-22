@@ -24,7 +24,7 @@ services:
     restart: unless-stopped
 
   db:
-    image: mongo:latest
+    image: mongo:4.4
     container_name: dyspoflex_db
     ports:
       - "27017:27017"

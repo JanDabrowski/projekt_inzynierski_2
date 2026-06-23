@@ -1,0 +1,740 @@
+<div class="calendar-wrapper" id="calendar-root">
+
+    <div class="calendar-page-header">
+
+        <div class="calendar-toolbar">
+            <button class="cal-btn primary" id="cal-today-btn" type="button">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+                    <line x1="16" y1="2" x2="16" y2="6" />
+                    <line x1="8" y1="2" x2="8" y2="6" />
+                    <line x1="3" y1="10" x2="21" y2="10" />
+                </svg>
+                Dzisiaj
+            </button>
+
+            <div class="cal-view-toggle" role="group" aria-label="Widok kalendarza">
+                <button class="cal-view-btn active" id="cal-view-month" type="button">Miesiąc</button>
+                <button class="cal-view-btn" id="cal-view-week" type="button">Tydzień</button>
+            </div>
+        </div>
+    </div>
+
+    {{!-- ---- Main calendar card ---- --}}
+    <div class="calendar-card" id="calendar-card">
+
+        {{!-- Navigation bar --}}
+        <div class="calendar-nav">
+            <div class="calendar-nav-arrows">
+                <button class="cal-nav-btn" id="cal-prev-btn" type="button" aria-label="Poprzedni">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="15 18 9 12 15 6" />
+                    </svg>
+                </button>
+                <button class="cal-nav-btn" id="cal-next-btn" type="button" aria-label="Następny">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="9 18 15 12 9 6" />
+                    </svg>
+                </button>
+            </div>
+
+            <div class="calendar-month-label">
+                <span class="calendar-month-name" id="cal-month-label" title="Kliknij, aby wybrać miesiąc i rok"
+                    aria-label="Wybierz miesiąc">Czerwiec</span>
+                <span class="calendar-year-label" id="cal-year-label">2026</span>
+            </div>
+
+            {{!-- Spacer for symmetry --}}
+            <div style="width: 78px;"></div>
+        </div>
+
+        {{!-- Month view --}}
+        <div id="calendar-month-view" class="calendar-month-view">
+            {{!-- Day-of-week header (injected by JS) --}}
+            <div class="calendar-grid-header" id="cal-grid-header"></div>
+            {{!-- Grid body --}}
+            <div class="calendar-body" id="cal-body"></div>
+        </div>
+
+        {{!-- Week view --}}
+        <div id="calendar-week-view" class="calendar-week-view">
+            <div class="week-view-grid" id="cal-week-grid"></div>
+        </div>
+
+        {{!-- Legend --}}
+        <div class="calendar-legend">
+            <div class="legend-item">
+                <div class="legend-dot today"></div>
+                <span>Dzisiaj</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-dot morning"></div>
+                <span>Zmiana poranna</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-dot afternoon"></div>
+                <span>Zmiana popołudniowa</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-dot night"></div>
+                <span>Zmiana nocna</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+{{!-- ===== Year / Month picker modal ===== --}}
+<div class="year-picker-backdrop" id="year-picker-backdrop" role="dialog" aria-modal="true"
+    aria-label="Wybór miesiąca i roku">
+    <div class="year-picker-modal" id="year-picker-modal">
+        <div class="year-picker-header">
+            <span class="year-picker-title">Wybierz rok i miesiąc</span>
+            <button class="year-picker-close" id="year-picker-close" type="button"
+                aria-label="Zamknij">&#x2715;</button>
+        </div>
+        <div class="year-picker-grid" id="year-picker-grid"></div>
+        <div class="year-picker-month-grid" id="year-picker-month-grid"></div>
+    </div>
+</div>
+
+{{!-- ===== Day detail slide-in panel ===== --}}
+<div class="cal-day-panel-backdrop" id="cal-day-panel-backdrop" role="dialog" aria-modal="true"
+    aria-label="Szczegóły dnia">
+    <div class="cal-day-panel" id="cal-day-panel">
+        <div class="cal-day-panel-header">
+            <div class="cal-day-panel-date">
+                <span class="cal-day-panel-day-name" id="panel-day-name"></span>
+                <span class="cal-day-panel-full-date" id="panel-full-date"></span>
+            </div>
+            <button class="cal-day-panel-close" id="cal-day-panel-close" type="button"
+                aria-label="Zamknij panel">&#x2715;</button>
+        </div>
+        <div class="cal-day-panel-body" id="cal-day-panel-body"></div>
+    </div>
+</div>
+
+<script>
+    (function () {
+        'use strict';
+
+        /* ============================================================
+           CONFIGURATION & DATA
+           ============================================================ */
+
+        // Polish locale helpers
+        const MONTHS_PL = [
+            'Styczeń', 'Luty', 'Marzec', 'Kwiecień', 'Maj', 'Czerwiec',
+            'Lipiec', 'Sierpień', 'Wrzesień', 'Październik', 'Listopad', 'Grudzień'
+        ];
+        const MONTHS_PL_GEN = [
+            'stycznia', 'lutego', 'marca', 'kwietnia', 'maja', 'czerwca',
+            'lipca', 'sierpnia', 'września', 'października', 'listopada', 'grudnia'
+        ];
+        const DAYS_ABBR = ['Pon', 'Wt', 'Śr', 'Czw', 'Pt', 'Sob', 'Nd'];
+        const DAYS_FULL = ['Poniedziałek', 'Wtorek', 'Środa', 'Czwartek', 'Piątek', 'Sobota', 'Niedziela'];
+
+        // Shift colour classes
+        const SHIFT_CLASS = {
+            morning: 'shift-morning',
+            afternoon: 'shift-afternoon',
+            night: 'shift-night',
+            off: 'shift-off',
+        };
+        const SHIFT_LABEL = {
+            morning: 'Poranna',
+            afternoon: 'Popołudniowa',
+            night: 'Nocna',
+            off: 'Wolne',
+        };
+        const SHIFT_BADGE_STYLE = {
+            morning: 'background:rgba(16,185,129,0.18);color:var(--success-text)',
+            afternoon: 'background:rgba(245,158,11,0.18);color:var(--warning-text)',
+            night: 'background:rgba(99,102,241,0.18);color:var(--primary-hover)',
+            off: 'background:rgba(100,116,139,0.14);color:var(--text-tertiary)',
+        };
+
+        const TODAY = new Date();
+        const YEAR = TODAY.getFullYear();
+        const MON = TODAY.getMonth();
+
+        function pad(n) { return String(n).padStart(2, '0'); }
+        function ymd(y, m, d) { return `${y}-${pad(m + 1)}-${pad(d)}`; }
+
+        // Generate some demo shifts around today
+        const SHIFTS = (function () {
+            const data = [];
+            const types = ['morning', 'afternoon', 'night', 'off'];
+            const names = ['Anna K.', 'Marek P.', 'Zofia W.', 'Piotr N.', 'Julia S.'];
+            const hours = { morning: ['06:00', '14:00'], afternoon: ['14:00', '22:00'], night: ['22:00', '06:00'], off: [null, null] };
+            // Fill current month + neighbours
+            for (let dm = -1; dm <= 1; dm++) {
+                const d = new Date(YEAR, MON + dm, 1);
+                const daysInM = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+                for (let day = 1; day <= daysInM; day++) {
+                    const t = types[Math.floor(Math.random() * types.length)];
+                    if (t === 'off') continue; // skip some days for realism
+                    const emp = names[Math.floor(Math.random() * names.length)];
+                    data.push({
+                        date: ymd(d.getFullYear(), d.getMonth(), day),
+                        type: t,
+                        label: SHIFT_LABEL[t],
+                        start: hours[t][0],
+                        end: hours[t][1],
+                        employee: emp,
+                    });
+                    // Occasionally add a second shift on the same day
+                    if (Math.random() < 0.25) {
+                        const t2 = types[Math.floor(Math.random() * (types.length - 1))];
+                        const emp2 = names[Math.floor(Math.random() * names.length)];
+                        data.push({
+                            date: ymd(d.getFullYear(), d.getMonth(), day),
+                            type: t2,
+                            label: SHIFT_LABEL[t2],
+                            start: hours[t2][0],
+                            end: hours[t2][1],
+                            employee: emp2,
+                        });
+                    }
+                }
+            }
+            return data;
+        })();
+
+        /* Build a lookup Map: 'YYYY-MM-DD' -> shift[] */
+        function buildShiftMap(shifts) {
+            const map = new Map();
+            shifts.forEach(s => {
+                if (!map.has(s.date)) map.set(s.date, []);
+                map.get(s.date).push(s);
+            });
+            return map;
+        }
+        const shiftMap = buildShiftMap(SHIFTS);
+
+        /* ============================================================
+           STATE
+           ============================================================ */
+        let viewDate = new Date(TODAY.getFullYear(), TODAY.getMonth(), 1);
+        let activeView = 'month'; // 'month' | 'week'
+        let selectedDate = null;
+
+        /* ============================================================
+           DOM REFS
+           ============================================================ */
+        const elMonthLabel = document.getElementById('cal-month-label');
+        const elYearLabel = document.getElementById('cal-year-label');
+        const elGridHeader = document.getElementById('cal-grid-header');
+        const elBody = document.getElementById('cal-body');
+        const elMonthView = document.getElementById('calendar-month-view');
+        const elWeekView = document.getElementById('calendar-week-view');
+        const elWeekGrid = document.getElementById('cal-week-grid');
+        const elPrev = document.getElementById('cal-prev-btn');
+        const elNext = document.getElementById('cal-next-btn');
+        const elToday = document.getElementById('cal-today-btn');
+        const elViewMonth = document.getElementById('cal-view-month');
+        const elViewWeek = document.getElementById('cal-view-week');
+
+        // Year/month picker
+        const elYPBackdrop = document.getElementById('year-picker-backdrop');
+        const elYPGrid = document.getElementById('year-picker-grid');
+        const elYPMonthGrid = document.getElementById('year-picker-month-grid');
+        const elYPClose = document.getElementById('year-picker-close');
+
+        // Day panel
+        const elPanelBackdrop = document.getElementById('cal-day-panel-backdrop');
+        const elPanelDayName = document.getElementById('panel-day-name');
+        const elPanelFullDate = document.getElementById('panel-full-date');
+        const elPanelBody = document.getElementById('cal-day-panel-body');
+        const elPanelClose = document.getElementById('cal-day-panel-close');
+
+        /* ============================================================
+           HELPERS
+           ============================================================ */
+        function isoDate(date) {
+            return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+        }
+        function isToday(date) {
+            return isoDate(date) === isoDate(TODAY);
+        }
+        function isWeekend(jsDay) {
+            // jsDay 0=Sun, 6=Sat; our grid starts Monday (0-index 0=Mon)
+            return jsDay === 0 || jsDay === 6; // actual JS day
+        }
+        // ISO week number
+        function isoWeek(date) {
+            const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+            d.setUTCDate(d.getUTCDate() + 4 - (d.getUTCDay() || 7));
+            const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+            return Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
+        }
+        // Monday-anchored day index (0=Mon … 6=Sun)
+        function monIndex(date) {
+            return (date.getDay() + 6) % 7;
+        }
+
+        /* ============================================================
+           MONTH VIEW RENDER
+           ============================================================ */
+        function renderGridHeader() {
+            elGridHeader.innerHTML = '';
+            // Week-num header
+            const wh = document.createElement('div');
+            wh.className = 'cal-week-num-header';
+            wh.textContent = 'Tydz';
+            elGridHeader.appendChild(wh);
+            // Day headers
+            DAYS_ABBR.forEach((d, i) => {
+                const dh = document.createElement('div');
+                dh.className = 'cal-day-header' + (i >= 5 ? ' weekend' : '');
+                dh.textContent = d;
+                elGridHeader.appendChild(dh);
+            });
+        }
+
+        function renderMonth() {
+            elBody.innerHTML = '';
+            const year = viewDate.getFullYear();
+            const month = viewDate.getMonth();
+
+            // Update header labels
+            elMonthLabel.textContent = MONTHS_PL[month];
+            elYearLabel.textContent = year;
+
+            const firstDay = new Date(year, month, 1);
+            const lastDay = new Date(year, month + 1, 0);
+            const startOffset = monIndex(firstDay); // blanks before 1st
+
+            // Collect all dates to render (always 6 weeks = 42 cells)
+            const cells = [];
+            for (let i = 0; i < startOffset; i++) {
+                const d = new Date(year, month, 1 - (startOffset - i));
+                cells.push({ date: d, otherMonth: true });
+            }
+            for (let d = 1; d <= lastDay.getDate(); d++) {
+                cells.push({ date: new Date(year, month, d), otherMonth: false });
+            }
+            // fill to 42
+            let nextDay = 1;
+            while (cells.length < 42) {
+                cells.push({ date: new Date(year, month + 1, nextDay++), otherMonth: true });
+            }
+
+            // Build rows of 7
+            for (let row = 0; row < 6; row++) {
+                const rowEl = document.createElement('div');
+                rowEl.className = 'calendar-row';
+
+                // Week number cell
+                const weekCell = document.createElement('div');
+                weekCell.className = 'cal-week-num';
+                weekCell.textContent = isoWeek(cells[row * 7].date);
+                weekCell.title = `Tydzień ${isoWeek(cells[row * 7].date)}`;
+                rowEl.appendChild(weekCell);
+
+                for (let col = 0; col < 7; col++) {
+                    const { date, otherMonth } = cells[row * 7 + col];
+                    const jsDay = date.getDay();
+                    const iso = isoDate(date);
+                    const dayShifts = shiftMap.get(iso) || [];
+
+                    const cell = document.createElement('div');
+                    cell.className = 'cal-day';
+                    if (otherMonth) cell.classList.add('cal-day--other-month');
+                    if (isToday(date)) cell.classList.add('cal-day--today');
+                    if (isWeekend(jsDay)) cell.classList.add('cal-day--weekend');
+                    if (selectedDate && iso === selectedDate) cell.classList.add('cal-day--selected');
+
+                    cell.setAttribute('data-date', iso);
+                    cell.setAttribute('role', 'button');
+                    cell.setAttribute('tabindex', otherMonth ? '-1' : '0');
+                    cell.setAttribute('aria-label', `${date.getDate()} ${MONTHS_PL_GEN[date.getMonth()]} ${date.getFullYear()}${dayShifts.length ? ', ' + dayShifts.length + ' zmian' : ''}`);
+
+                    // Day number badge
+                    const numEl = document.createElement('div');
+                    numEl.className = 'cal-day-number';
+                    numEl.textContent = date.getDate();
+                    cell.appendChild(numEl);
+
+                    // Shift chips
+                    if (dayShifts.length > 0 && !otherMonth) {
+                        const evContainer = document.createElement('div');
+                        evContainer.className = 'cal-events';
+                        const maxShow = 2;
+                        dayShifts.slice(0, maxShow).forEach(s => {
+                            const chip = document.createElement('span');
+                            chip.className = 'cal-event-chip ' + (SHIFT_CLASS[s.type] || '');
+                            chip.textContent = s.start ? `${s.start} ${s.label}` : s.label;
+                            evContainer.appendChild(chip);
+                        });
+                        if (dayShifts.length > maxShow) {
+                            const more = document.createElement('span');
+                            more.className = 'cal-event-more';
+                            more.textContent = `+${dayShifts.length - maxShow} więcej`;
+                            evContainer.appendChild(more);
+                        }
+                        cell.appendChild(evContainer);
+                    }
+
+                    // Click handler
+                    if (!otherMonth) {
+                        cell.addEventListener('click', () => openDayPanel(date));
+                        cell.addEventListener('keydown', e => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                                e.preventDefault();
+                                openDayPanel(date);
+                            }
+                        });
+                    }
+
+                    rowEl.appendChild(cell);
+                }
+
+                elBody.appendChild(rowEl);
+            }
+        }
+
+        /* ============================================================
+           WEEK VIEW RENDER
+           ============================================================ */
+        function getWeekStart(date) {
+            const d = new Date(date);
+            const day = monIndex(d);
+            d.setDate(d.getDate() - day);
+            return d;
+        }
+
+        function renderWeek() {
+            elWeekGrid.innerHTML = '';
+            const year = viewDate.getFullYear();
+            const month = viewDate.getMonth();
+            const weekStart = getWeekStart(viewDate.getDate() === 1
+                ? new Date(year, month, TODAY.getDate())
+                : viewDate);
+
+            elMonthLabel.textContent = MONTHS_PL[weekStart.getMonth()];
+            elYearLabel.textContent = `Tydz. ${isoWeek(weekStart)} · ${weekStart.getFullYear()}`;
+
+            const hours = Array.from({ length: 24 }, (_, i) => i);
+
+            // --- Column: time labels (corner + hour slots) ---
+            const timeCol = document.createElement('div');
+            timeCol.className = 'week-time-col';
+            // corner cell
+            const corner = document.createElement('div');
+            corner.className = 'week-header-cell corner';
+            corner.style.borderRight = '1px solid var(--border-color)';
+            timeCol.appendChild(corner);
+            hours.forEach(h => {
+                const slot = document.createElement('div');
+                slot.className = 'week-time-slot';
+                slot.textContent = `${pad(h)}:00`;
+                timeCol.appendChild(slot);
+            });
+            elWeekGrid.appendChild(timeCol);
+
+            // --- 7 Day columns ---
+            for (let i = 0; i < 7; i++) {
+                const d = new Date(weekStart);
+                d.setDate(d.getDate() + i);
+                const iso = isoDate(d);
+                const dayShifts = shiftMap.get(iso) || [];
+                const todayCol = isToday(d);
+
+                const col = document.createElement('div');
+                col.className = 'week-day-col' + (todayCol ? ' today-col' : '');
+
+                // header cell
+                const headerCell = document.createElement('div');
+                headerCell.className = 'week-header-cell';
+                const abbr = document.createElement('div');
+                abbr.className = 'week-day-abbr';
+                abbr.textContent = DAYS_ABBR[i];
+                const numDiv = document.createElement('div');
+                numDiv.className = 'week-day-num' + (todayCol ? ' today' : '') + (i >= 5 ? ' weekend' : '');
+                numDiv.textContent = d.getDate();
+                headerCell.appendChild(abbr);
+                headerCell.appendChild(numDiv);
+                col.appendChild(headerCell);
+
+                // hour grid lines
+                hours.forEach(() => {
+                    const line = document.createElement('div');
+                    line.className = 'week-hour-line';
+                    col.appendChild(line);
+                });
+
+                // Shift event blocks
+                dayShifts.forEach((s, si) => {
+                    if (!s.start || !s.end) return;
+                    const [sh, sm] = s.start.split(':').map(Number);
+                    let [eh, em] = s.end.split(':').map(Number);
+                    if (eh < sh) eh += 24; // overnight
+                    const topPx = (sh * 60 + sm) / 60 * 48 + 48; // +48 for header
+                    const heightPx = Math.max(((eh - sh) * 60 + (em - sm)) / 60 * 48, 24);
+                    const block = document.createElement('div');
+                    block.className = 'week-event-block ' + (SHIFT_CLASS[s.type] || '');
+                    block.style.cssText = [
+                        SHIFT_BADGE_STYLE[s.type] || '',
+                        `top:${topPx}px`,
+                        `height:${heightPx}px`,
+                        si > 0 ? `left:${4 + si * 4}px;right:${4 - si * 4}px` : '',
+                    ].filter(Boolean).join(';');
+                    block.textContent = `${s.start}–${s.end.replace(':', ':')} ${s.label}`;
+                    block.title = `${s.label} · ${s.start}–${s.end}${s.employee ? ' · ' + s.employee : ''}`;
+                    block.addEventListener('click', () => openDayPanel(d));
+                    col.appendChild(block);
+                });
+
+                elWeekGrid.appendChild(col);
+            }
+        }
+
+        /* ============================================================
+           DAY DETAIL PANEL
+           ============================================================ */
+        function openDayPanel(date) {
+            const iso = isoDate(date);
+            const day = monIndex(date);
+            const shifts = shiftMap.get(iso) || [];
+
+            selectedDate = iso;
+            renderMonth(); // refresh selected highlight
+
+            elPanelDayName.textContent = DAYS_FULL[day];
+            elPanelFullDate.textContent = `${date.getDate()} ${MONTHS_PL_GEN[date.getMonth()]} ${date.getFullYear()}`;
+
+            elPanelBody.innerHTML = '';
+
+            if (shifts.length === 0) {
+                const empty = document.createElement('div');
+                empty.className = 'cal-day-panel-empty';
+                empty.innerHTML = `
+                <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.3" style="margin-bottom:12px;display:block;margin-left:auto;margin-right:auto">
+                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+                    <line x1="16" y1="2" x2="16" y2="6"/>
+                    <line x1="8"  y1="2" x2="8"  y2="6"/>
+                    <line x1="3"  y1="10" x2="21" y2="10"/>
+                </svg>
+                Brak zmian w tym dniu
+            `;
+                elPanelBody.appendChild(empty);
+            } else {
+                const title = document.createElement('div');
+                title.className = 'cal-day-panel-section-title';
+                title.textContent = `Zmiany (${shifts.length})`;
+                elPanelBody.appendChild(title);
+
+                shifts.forEach(s => {
+                    const card = document.createElement('div');
+                    card.className = 'cal-day-panel-shift-card';
+                    card.style.borderLeftWidth = '3px';
+                    const colors = { morning: 'var(--success)', afternoon: 'var(--warning)', night: 'var(--primary)', off: 'var(--text-tertiary)' };
+                    card.style.borderLeftColor = colors[s.type] || 'var(--border-color)';
+
+                    const nameLine = document.createElement('div');
+                    nameLine.className = 'cal-day-panel-shift-name';
+                    nameLine.textContent = s.label;
+
+                    const timeLine = document.createElement('div');
+                    timeLine.className = 'cal-day-panel-shift-time';
+                    if (s.start && s.end) {
+                        timeLine.innerHTML = `
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+                        </svg>
+                        ${s.start} – ${s.end}
+                    `;
+                    } else {
+                        timeLine.textContent = 'Cały dzień';
+                    }
+
+                    const badge = document.createElement('span');
+                    badge.className = 'cal-day-panel-shift-badge';
+                    badge.style.cssText = SHIFT_BADGE_STYLE[s.type] || '';
+                    badge.textContent = SHIFT_LABEL[s.type] || s.type;
+
+                    card.appendChild(nameLine);
+                    card.appendChild(timeLine);
+                    if (s.employee) {
+                        const emp = document.createElement('div');
+                        emp.className = 'cal-day-panel-shift-time';
+                        emp.innerHTML = `
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
+                        </svg>
+                        ${s.employee}
+                    `;
+                        card.appendChild(emp);
+                    }
+                    card.appendChild(badge);
+                    elPanelBody.appendChild(card);
+                });
+            }
+
+            // Open animation
+            elPanelBackdrop.classList.add('open');
+            requestAnimationFrame(() => {
+                requestAnimationFrame(() => {
+                    elPanelBackdrop.classList.add('visible');
+                });
+            });
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeDayPanel() {
+            elPanelBackdrop.classList.remove('visible');
+            setTimeout(() => {
+                elPanelBackdrop.classList.remove('open');
+                document.body.style.overflow = '';
+            }, 280);
+        }
+
+        elPanelClose.addEventListener('click', closeDayPanel);
+        elPanelBackdrop.addEventListener('click', e => {
+            if (e.target === elPanelBackdrop) closeDayPanel();
+        });
+
+        /* ============================================================
+           YEAR / MONTH PICKER
+           ============================================================ */
+        function openYearPicker() {
+            const currYear = viewDate.getFullYear();
+            const currMonth = viewDate.getMonth();
+
+            // Build year grid (±5 years)
+            elYPGrid.innerHTML = '';
+            for (let y = currYear - 5; y <= currYear + 5; y++) {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'year-picker-item' + (y === currYear ? ' current' : '');
+                btn.textContent = y;
+                btn.addEventListener('click', () => {
+                    viewDate = new Date(y, viewDate.getMonth(), 1);
+                    renderCalendar();
+                    closeYearPicker();
+                });
+                elYPGrid.appendChild(btn);
+            }
+
+            // Build month grid
+            elYPMonthGrid.innerHTML = '';
+            MONTHS_PL.forEach((m, i) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'year-picker-month-item' + (i === currMonth ? ' current' : '');
+                btn.textContent = m;
+                btn.addEventListener('click', () => {
+                    viewDate = new Date(viewDate.getFullYear(), i, 1);
+                    renderCalendar();
+                    closeYearPicker();
+                });
+                elYPMonthGrid.appendChild(btn);
+            });
+
+            elYPBackdrop.classList.add('open');
+            requestAnimationFrame(() => requestAnimationFrame(() => {
+                elYPBackdrop.classList.add('visible');
+            }));
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeYearPicker() {
+            elYPBackdrop.classList.remove('visible');
+            setTimeout(() => {
+                elYPBackdrop.classList.remove('open');
+                document.body.style.overflow = '';
+            }, 280);
+        }
+
+        elMonthLabel.addEventListener('click', openYearPicker);
+        elYPClose.addEventListener('click', closeYearPicker);
+        elYPBackdrop.addEventListener('click', e => {
+            if (e.target === elYPBackdrop) closeYearPicker();
+        });
+
+        /* ============================================================
+           NAVIGATION
+           ============================================================ */
+        function navigate(delta) {
+            if (activeView === 'month') {
+                viewDate = new Date(viewDate.getFullYear(), viewDate.getMonth() + delta, 1);
+            } else {
+                viewDate = new Date(viewDate);
+                viewDate.setDate(viewDate.getDate() + delta * 7);
+            }
+            renderCalendar();
+        }
+
+        elPrev.addEventListener('click', () => navigate(-1));
+        elNext.addEventListener('click', () => navigate(+1));
+        elToday.addEventListener('click', () => {
+            viewDate = new Date(TODAY.getFullYear(), TODAY.getMonth(), 1);
+            selectedDate = null;
+            renderCalendar();
+        });
+
+        /* ============================================================
+           VIEW TOGGLE
+           ============================================================ */
+        function setView(view) {
+            activeView = view;
+            if (view === 'month') {
+                elMonthView.classList.remove('hidden');
+                elWeekView.classList.remove('active');
+                elViewMonth.classList.add('active');
+                elViewWeek.classList.remove('active');
+            } else {
+                elMonthView.classList.add('hidden');
+                elWeekView.classList.add('active');
+                elViewMonth.classList.remove('active');
+                elViewWeek.classList.add('active');
+            }
+            renderCalendar();
+        }
+
+        elViewMonth.addEventListener('click', () => setView('month'));
+        elViewWeek.addEventListener('click', () => setView('week'));
+
+        /* ============================================================
+           KEYBOARD NAVIGATION (month view)
+           ============================================================ */
+        document.addEventListener('keydown', e => {
+            if (elYPBackdrop.classList.contains('open') || elPanelBackdrop.classList.contains('open')) return;
+            if (activeView !== 'month') return;
+            const map = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 7, ArrowUp: -7 };
+            if (!map[e.key]) return;
+
+            const base = selectedDate ? new Date(selectedDate) : new Date(viewDate.getFullYear(), viewDate.getMonth(), 1);
+            base.setDate(base.getDate() + map[e.key]);
+            selectedDate = isoDate(base);
+            // Navigate month if needed
+            if (base.getMonth() !== viewDate.getMonth() || base.getFullYear() !== viewDate.getFullYear()) {
+                viewDate = new Date(base.getFullYear(), base.getMonth(), 1);
+            }
+            e.preventDefault();
+            renderMonth();
+            // Focus the newly selected cell
+            const cell = elBody.querySelector(`[data-date="${selectedDate}"]`);
+            if (cell) cell.focus();
+        });
+
+        /* ============================================================
+           MAIN RENDER
+           ============================================================ */
+        function renderCalendar() {
+            if (activeView === 'month') {
+                renderGridHeader();
+                renderMonth();
+            } else {
+                renderWeek();
+            }
+        }
+
+        // Initial render
+        renderCalendar();
+
+    })();
+</script>

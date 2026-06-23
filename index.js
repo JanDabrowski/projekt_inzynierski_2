@@ -14,6 +14,8 @@ const db = require('./db')
 
 const userRouter = require("./routers/user")
 const adminRouter = require("./routers/admin")
+const plannerRouter = require("./routers/planner")
+
 const { authenticateToken } = require("./middleware/jwt")
 
 const app = express()
@@ -34,10 +36,9 @@ app.use(cookieParser());
 app.use(bodyParser.urlencoded({ extended: false }));
 hbs.registerPartials(path.join(__dirname, 'views', 'partials'))
 
-
-
 app.use("/", userRouter)
 app.use("/", adminRouter)
+app.use("/", plannerRouter)
 
 app.get('/', authenticateToken, (req, res) => {
     res.render('index', {

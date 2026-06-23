@@ -1,7 +1,6 @@
 const jwt = require("jsonwebtoken")
 const User = require("../db").User
 
-// Determine if connection is secure (direct HTTPS or via reverse proxy)
 function isSecureConnection(req) {
     return req.secure || req.headers['x-forwarded-proto'] === 'https'
 }
@@ -11,7 +10,7 @@ function getCookieOptions(req) {
         httpOnly: true,
         secure: isSecureConnection(req),
         sameSite: 'lax',
-        maxAge: 8 * 60 * 60 * 1000  // 8 hours (matches JWT expiry)
+        maxAge: 15 * 60 * 1000  // 15 minut (odpowiada JWT)
     }
 }
 
@@ -36,7 +35,7 @@ async function authenticateToken(req, res, next) {
 }
 
 function generateToken(user) {
-    return jwt.sign({ _id: user._id, role: user.role }, process.env.ACCESS_TOKEN_SECRET, { expiresIn: '8h' })
+    return jwt.sign({ _id: user._id, role: user.role }, process.env.ACCESS_TOKEN_SECRET, { expiresIn: '15m' })
 }
 
 module.exports = { authenticateToken, generateToken, getCookieOptions }

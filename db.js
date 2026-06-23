@@ -73,18 +73,24 @@ const Organization = mongoose.model(
     'Organization',
 )
 
-const WorkSchedule = new Schema({
-    organization: String,
-    month: Number,
-    year: Number,
-    created_by: String,
-    created_at: Date,
-    updated_by: String,
-    updated_at: Date,
-    schedule: Array,
-})
+const Shifts = mongoose.model(
+    'Shifts',
+    new Schema({
+        organization: String,
+        month: Number,
+        year: Number,
+        created_by: String,
+        created_at: Date,
+        updated_by: String,
+        updated_at: Date,
+        schedule: Array,
+    }),
+    'Shifts',
+    true,
+    'Shifts',
+)
 
 module.exports.connectDB = connectDB
 module.exports.User = User
 module.exports.Organization = Organization
-module.exports.WorkSchedule = WorkSchedule
+module.exports.Shifts = Shifts

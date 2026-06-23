@@ -7,13 +7,30 @@
         </div>
         <nav id="header-nav">
             <ul class="header-nav-list">
-
+                <!-- Theme Toggle Button -->
+                <li>
+                    <button id="theme-toggle-btn" class="theme-toggle-btn" aria-label="Przełącz motyw">
+                        <svg class="sun-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="5"></circle>
+                            <line x1="12" y1="1" x2="12" y2="3"></line>
+                            <line x1="12" y1="21" x2="12" y2="23"></line>
+                            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                            <line x1="1" y1="12" x2="3" y2="12"></line>
+                            <line x1="21" y1="12" x2="23" y2="12"></line>
+                            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                        </svg>
+                        <svg class="moon-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                        </svg>
+                    </button>
+                </li>
 
                 {{#if user}}
                 <li>
                     <button id="user-avatar-btn" class="user-avatar" aria-label="Menu użytkownika">
-                        {{#if user.meta.first_name}}{{user.meta.first_name.[0]}}{{/if}}{{#if
-                        user.meta.last_name}}{{user.meta.last_name.[0]}}{{/if}}
+                        {{#if user.meta.first_name}}{{user.meta.first_name.[0]}}{{/if}}{{#if user.meta.last_name}}{{user.meta.last_name.[0]}}{{/if}}
                     </button>
                 </li>
                 {{else}}
@@ -29,8 +46,7 @@
 <aside id="side-menu" class="side-menu" aria-hidden="true">
     <div class="side-menu-header">
         <div class="side-menu-avatar">
-            {{#if user.meta.first_name}}{{user.meta.first_name.[0]}}{{/if}}{{#if
-            user.meta.last_name}}{{user.meta.last_name.[0]}}{{/if}}
+            {{#if user.meta.first_name}}{{user.meta.first_name.[0]}}{{/if}}{{#if user.meta.last_name}}{{user.meta.last_name.[0]}}{{/if}}
         </div>
         <div class="side-menu-user-info">
             <span class="side-menu-name">{{user.meta.first_name}} {{user.meta.last_name}}</span>
@@ -86,33 +102,49 @@
         </a>
     </div>
 </aside>
+{{/if}}
 
 <script>
     (function () {
+        // Menu toggle functionality
         const btn = document.getElementById('user-avatar-btn');
         const menu = document.getElementById('side-menu');
         const overlay = document.getElementById('side-menu-overlay');
         const closeBtn = document.getElementById('side-menu-close');
 
         function openMenu() {
-            menu.classList.add('is-open');
-            overlay.classList.add('is-open');
-            menu.setAttribute('aria-hidden', 'false');
+            if (menu && overlay) {
+                menu.classList.add('is-open');
+                overlay.classList.add('is-open');
+                menu.setAttribute('aria-hidden', 'false');
+            }
         }
 
         function closeMenu() {
-            menu.classList.remove('is-open');
-            overlay.classList.remove('is-open');
-            menu.setAttribute('aria-hidden', 'true');
+            if (menu && overlay) {
+                menu.classList.remove('is-open');
+                overlay.classList.remove('is-open');
+                menu.setAttribute('aria-hidden', 'true');
+            }
         }
 
-        btn.addEventListener('click', openMenu);
-        closeBtn.addEventListener('click', closeMenu);
-        overlay.addEventListener('click', closeMenu);
+        if (btn) btn.addEventListener('click', openMenu);
+        if (closeBtn) closeBtn.addEventListener('click', closeMenu);
+        if (overlay) overlay.addEventListener('click', closeMenu);
 
         document.addEventListener('keydown', function (e) {
             if (e.key === 'Escape') closeMenu();
         });
+
+        // Theme Toggle functionality
+        const themeToggleBtn = document.getElementById('theme-toggle-btn');
+        if (themeToggleBtn) {
+            themeToggleBtn.addEventListener('click', () => {
+                const currentTheme = document.documentElement.getAttribute('data-theme') || 'light';
+                const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+                document.documentElement.setAttribute('data-theme', newTheme);
+                localStorage.setItem('theme', newTheme);
+            });
+        }
     })();
 </script>
-{{/if}}

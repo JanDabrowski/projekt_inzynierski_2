@@ -2,6 +2,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>{{title}}</title>
 <link rel="icon" href="{{icon}}">
+<!-- Google Fonts and Icons -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<script>
+    (function() {
+        const theme = localStorage.getItem('theme') || 'light';
+        document.documentElement.setAttribute('data-theme', theme);
+    })();
+</script>
 <link rel="stylesheet" href="/styles/style.css">
 <link rel="stylesheet" href="/styles/partial_header.css">
 <link rel="stylesheet" href="/styles/partial_footer.css">
@@ -9,3 +18,4 @@
 <link rel="stylesheet" href="/styles/reg.css">
 <link rel="stylesheet" href="/styles/admin.css">
 <link rel="stylesheet" href="/styles/admin-crew.css">
+<link rel="stylesheet" href="/styles/calendar.css">

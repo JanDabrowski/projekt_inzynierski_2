@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="pl">
+
+<head>
+    {{> head}}
+</head>
+
+<body>
+    {{> header}}
+
+    <main class="main-container">
+        <div class="my-shifts-header">
+            <h1 class="calendar-page-title">
+                Mój grafik pracy
+            </h1>
+            <p class="calendar-page-subtitle">Witaj, <strong>{{user.meta.first_name}} {{user.meta.last_name}}</strong>.
+                Poniżej znajdziesz swój harmonogram zmian.</p>
+        </div>
+        {{> calendar
+        shifts=shifts
+        }}
+    </main>
+    {{> footer}}
+</body>
+
+</html>

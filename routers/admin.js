@@ -45,9 +45,15 @@ router.get('/admin/crew/delete/:id', authenticateToken, async (req, res) => {
     res.redirect("/admin/crew")
 })
 
-router.get("/admin/organizations/register", (req, res) => {
+router.get("/admin/organizations/register", authenticateToken, (req, res) => {
+    if (req.user.role !== "admin" && req.user.organization !== 'global') {
+        return res.redirect("/")
+    }
     res.render("reg-org", {
         title: "Rejestracja organizacji",
+        user: req.user,
+        organization: req.user.organization,
+        superadmin: req.user.organization === 'global',
         icon: "/images/dyspoflex-ico.svg"
     })
 })
@@ -81,6 +87,7 @@ router.get("/admin/organizations", authenticateToken, async (req, res) => {
     res.render("admin-org-settings", {
         title: "Organizacja",
         icon: "/images/dyspoflex-ico.svg",
+        user: req.user,
         organizations: organizations,
         admin: req.user.role === 'admin',
         organization: req.user.organization

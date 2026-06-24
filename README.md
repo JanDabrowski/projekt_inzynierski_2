@@ -1,4 +1,4 @@
-# 🗓️ Dyspoflex
+#  Dyspoflex
 
 **System zarządzania dyspozycyjnością i grafikami pracowników**
 
@@ -6,7 +6,7 @@ Dyspoflex to aplikacja webowa stworzona jako projekt inżynierski, służąca do
 
 ---
 
-## 📋 Spis treści
+##  Spis treści
 
 - [Technologie](#-technologie)
 - [Architektura](#-architektura)
@@ -21,7 +21,7 @@ Dyspoflex to aplikacja webowa stworzona jako projekt inżynierski, służąca do
 
 ---
 
-## 🛠️ Technologie
+##  Technologie
 
 | Technologia | Wersja | Zastosowanie |
 |---|---|---|
@@ -37,7 +37,7 @@ Dyspoflex to aplikacja webowa stworzona jako projekt inżynierski, służąca do
 
 ---
 
-## 🏗️ Architektura
+##  Architektura
 
 ```
 ┌─────────────┐     ┌──────────────┐     ┌───────────┐
@@ -60,14 +60,14 @@ Aplikacja korzysta z wzorca **MVC** (Model-View-Controller):
 
 ---
 
-## 📌 Wymagania
+##  Wymagania
 
 - [Docker](https://www.docker.com/) i Docker Compose
 - lub Node.js 20+ i MongoDB 6+
 
 ---
 
-## 🚀 Instalacja i uruchomienie
+##  Instalacja i uruchomienie
 
 ### Docker (zalecane)
 
@@ -104,7 +104,7 @@ W trybie `NODE_ENV=development` automatycznie tworzone jest konto admina:
 
 ---
 
-## 🔐 Zmienne środowiskowe
+##  Zmienne środowiskowe
 
 | Zmienna | Opis | Domyślna wartość |
 |---|---|---|
@@ -118,7 +118,7 @@ W trybie `NODE_ENV=development` automatycznie tworzone jest konto admina:
 
 ---
 
-## 📂 Struktura projektu
+##  Struktura projektu
 
 ```
 dyspoflex/
@@ -178,25 +178,25 @@ dyspoflex/
 
 ---
 
-## ✨ Funkcjonalności
+##  Funkcjonalności
 
-### 👤 Użytkownik
+###  Użytkownik
 - Logowanie / wylogowanie z tokenem JWT (cookie `httpOnly`, 8h)
 - Aktywacja konta przez link e-mail z kodem weryfikacyjnym
 - Odzyskiwanie i resetowanie hasła (token 1h)
 - Przeglądanie swoich zmian i dyspozycyjności
 
-### 🔧 Administrator
+###  Administrator
 - Panel administracyjny z kartami nawigacyjnymi
 - Zarządzanie pracownikami (CRUD) — tabela z wyszukiwarką
 - Zarządzanie grafikami zmian
 - Rejestracja nowych pracowników z automatycznym e-mailem aktywacyjnym
 
-### 🌐 Superadmin (organizacja `global`)
+###  Superadmin (organizacja `global`)
 - Przeglądanie pracowników ze **wszystkich** organizacji
 - Zarządzanie organizacjami (dodawanie, edycja, usuwanie)
 
-### 🔒 Bezpieczeństwo
+###  Bezpieczeństwo
 - Hasła hashowane przez **bcrypt** (salt rounds: 10)
 - Tokeny JWT z automatycznym odświeżaniem przy każdym żądaniu
 - Cookie `httpOnly` + `secure` + `sameSite: lax`
@@ -205,7 +205,7 @@ dyspoflex/
 
 ---
 
-## 🌐 Endpointy API
+##  Endpointy API
 
 ### Publiczne (bez autoryzacji)
 
@@ -235,7 +235,7 @@ dyspoflex/
 
 ---
 
-## 🗄️ Modele danych
+##  Modele danych
 
 ### User
 
@@ -309,14 +309,10 @@ dyspoflex/
 
 ---
 
-## 👨‍💻 Autor
+##  Autor
 
 **Jan Dąbrowski**
 
 Projekt inżynierski — Dyspoflex v1.0.0
 
----
 
-## 📄 Licencja
-
-ISC

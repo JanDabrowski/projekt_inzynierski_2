@@ -54,6 +54,7 @@ const Organization = mongoose.model(
     'Organization',
     new Schema({
         name: String,
+        short_name: String,
         address: String,
         city: String,
         state: String,
@@ -64,8 +65,16 @@ const Organization = mongoose.model(
         created_at: Date,
         updated_at: Date,
         settings: {
-            availability_to_days: Number,
-            shifts: Array,
+            availability_to_days: { type: Number, default: 15 },
+            open_hours: {
+                start: String,
+                end: String
+            },
+            shifts: [{
+                name: String,
+                start: String,
+                end: String
+            }],
         }
     }),
     'Organization',
@@ -79,18 +88,54 @@ const Shifts = mongoose.model(
         organization: String,
         month: Number,
         year: Number,
-        created_by: String,
-        created_at: Date,
-        updated_by: String,
-        updated_at: Date,
+        title: String,
+        status: { type: String, enum: ['draft', 'published'], default: 'draft' },
+        demand: Array,
         schedule: Array,
+        created_by: String,
+        created_at: { type: Date, default: Date.now },
+        updated_by: String,
+        updated_at: { type: Date, default: Date.now },
+        published_at: Date
     }),
     'Shifts',
     true,
     'Shifts',
 )
 
+const Availability = mongoose.model(
+    'Availability',
+    new Schema({
+        user: { type: Schema.Types.ObjectId, ref: 'User', required: true },
+        username: String,
+        organization: String,
+        month: { type: Number, required: true }, // 1 - 12 (Target month: next month)
+        year: { type: Number, required: true },  // Target year
+        entries: [{
+            day: Number, // 1 - 31
+            date: String, // 'YYYY-MM-DD'
+            status: {
+                type: String,
+                enum: ['available', 'unavailable', 'shift', 'custom', ''],
+                default: ''
+            },
+            shift_name: String,
+            time_start: String,
+            time_end: String,
+            note: String
+        }],
+        general_note: String,
+        submitted_at: { type: Date, default: Date.now },
+        updated_at: { type: Date, default: Date.now }
+    }),
+    'Availability',
+    true,
+    'Availability',
+)
+
 module.exports.connectDB = connectDB
 module.exports.User = User
 module.exports.Organization = Organization
 module.exports.Shifts = Shifts
+module.exports.Availability = Availability
+

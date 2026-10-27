@@ -1,17 +1,391 @@
 <!DOCTYPE html>
-<html lang="en">
-
+<html lang="pl">
 
 <head>
     {{> head}}
+    <style>
+        .home-hero {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 20px;
+            margin-bottom: 28px;
+            padding: 28px;
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.12), rgba(16, 185, 129, 0.06));
+            border: 1px solid rgba(99, 102, 241, 0.25);
+            border-radius: var(--radius-xl);
+            box-shadow: var(--card-shadow);
+        }
+
+        .home-hero-text h1 {
+            font-size: 2.1rem;
+            font-weight: 800;
+            color: var(--text-primary);
+            letter-spacing: -0.02em;
+            margin-bottom: 6px;
+        }
+
+        .home-hero-text p {
+            color: var(--text-secondary);
+            font-size: 1rem;
+        }
+
+        .home-hero-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            padding: 8px 16px;
+            border-radius: 9999px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+
+        .home-stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 16px;
+            margin-bottom: 32px;
+        }
+
+        .home-stat-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            padding: 20px;
+            box-shadow: var(--card-shadow);
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            transition: transform var(--transition-fast), border-color var(--transition-fast);
+        }
+
+        .home-stat-card:hover {
+            transform: translateY(-2px);
+            border-color: var(--border-hover);
+        }
+
+        .home-stat-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.4rem;
+            flex-shrink: 0;
+        }
+
+        .home-stat-val {
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            line-height: 1.2;
+        }
+
+        .home-stat-lbl {
+            font-size: 0.8rem;
+            color: var(--text-tertiary);
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+
+        .home-section-title {
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .quick-actions-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 18px;
+            margin-bottom: 36px;
+        }
+
+        .quick-action-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            padding: 22px;
+            box-shadow: var(--card-shadow);
+            text-decoration: none;
+            color: inherit;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            transition: all var(--transition-fast);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .quick-action-card:hover {
+            transform: translateY(-4px);
+            border-color: var(--primary);
+            box-shadow: var(--card-shadow-hover);
+        }
+
+        .quick-action-icon {
+            width: 44px;
+            height: 44px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.3rem;
+            transition: all var(--transition-fast);
+        }
+
+        .quick-action-card:hover .quick-action-icon {
+            transform: scale(1.1);
+        }
+
+        .quick-action-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .quick-action-desc {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+            line-height: 1.4;
+        }
+
+        .upcoming-shifts-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            padding: 24px;
+            box-shadow: var(--card-shadow);
+            margin-bottom: 40px;
+        }
+
+        .upcoming-shift-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 16px;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            margin-bottom: 10px;
+            background: var(--bg-secondary);
+            transition: border-color var(--transition-fast);
+        }
+
+        .upcoming-shift-row:hover {
+            border-color: var(--primary);
+        }
+
+        .upcoming-shift-date {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .shift-day-bubble {
+            width: 36px;
+            height: 36px;
+            border-radius: 8px;
+            background: var(--primary-light);
+            color: var(--primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 1rem;
+        }
+    </style>
 </head>
 
 <body>
     {{> header}}
+
     <main class="main-container">
-        <h1>Strona główna</h1>
-        <p>Witaj {{user.meta.first_name}} {{user.meta.last_name}}</p>
+        <!-- Hero Banner -->
+        <section class="home-hero">
+            <div class="home-hero-text">
+                <h1>Witaj, {{user.meta.first_name}} {{user.meta.last_name}}! 👋</h1>
+                <p>Dzisiaj jest <strong>{{todayDateFormatted}}</strong>. Twój panel zarządzania czasem pracy w Dyspoflex.</p>
+            </div>
+            <div>
+                <span class="home-hero-badge">
+                    🏢 Organizacja: <strong>{{organization}}</strong>
+                </span>
+            </div>
+        </section>
+
+        <!-- Stats Overview Cards -->
+        <section class="home-stats-grid">
+            <!-- Stat: Next Shift -->
+            <div class="home-stat-card">
+                <div class="home-stat-icon" style="background: rgba(99, 102, 241, 0.15); color: var(--primary);">
+                    📅
+                </div>
+                <div>
+                    {{#if nextShift}}
+                    <div class="home-stat-val" style="font-size: 1.1rem;">{{nextShift.shift_name}}</div>
+                    <div style="font-size: 0.85rem; color: var(--primary); font-weight: 600;">{{nextShift.date}} ({{nextShift.start}}–{{nextShift.end}})</div>
+                    <div class="home-stat-lbl">Najbliższa zmiana</div>
+                    {{else}}
+                    <div class="home-stat-val" style="font-size: 1.05rem; color: var(--text-tertiary);">Brak zaplanowanych</div>
+                    <div class="home-stat-lbl">Najbliższa zmiana</div>
+                    {{/if}}
+                </div>
+            </div>
+
+            <!-- Stat: Next Month Availability -->
+            <div class="home-stat-card">
+                <div class="home-stat-icon" style="background: rgba(16, 185, 129, 0.15); color: var(--success);">
+                    ⏱️
+                </div>
+                <div>
+                    {{#if hasSubmittedNextAvail}}
+                    <div class="home-stat-val" style="color: var(--success);">✓ Złożona</div>
+                    <div style="font-size: 0.85rem; color: var(--text-secondary);">Zadeklarowano {{availDeclaredDays}} dni</div>
+                    {{else}}
+                    <div class="home-stat-val" style="color: var(--warning); font-size: 1.15rem;">Brak deklaracji</div>
+                    <div style="font-size: 0.8rem; color: var(--text-secondary);">Termin do: {{deadlineDay}} {{#if isLocked}}(minął){{else}}(pozostało {{daysRemaining}} dni){{/if}}</div>
+                    {{/if}}
+                    <div class="home-stat-lbl">Dyspozycyjność ({{nextMonthName}})</div>
+                </div>
+            </div>
+
+            <!-- Stat: Monthly Shifts Count -->
+            <div class="home-stat-card">
+                <div class="home-stat-icon" style="background: rgba(245, 158, 11, 0.15); color: var(--warning);">
+                    ★
+                </div>
+                <div>
+                    <div class="home-stat-val">{{currentMonthShiftsCount}}</div>
+                    <div class="home-stat-lbl">Twoje zmiany w tym miesiącu</div>
+                </div>
+            </div>
+
+            {{#if admin}}
+            <!-- Stat: Crew Count (Admin Only) -->
+            <div class="home-stat-card">
+                <div class="home-stat-icon" style="background: rgba(168, 85, 247, 0.15); color: #9333ea;">
+                    👥
+                </div>
+                <div>
+                    <div class="home-stat-val">{{crewCount}}</div>
+                    <div class="home-stat-lbl">Załoga w organizacji</div>
+                </div>
+            </div>
+            {{/if}}
+        </section>
+
+        <!-- Quick Actions Grid -->
+        <h2 class="home-section-title">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+            </svg>
+            Szybkie akcje
+        </h2>
+
+        <section class="quick-actions-grid">
+            <!-- Action: Moj Grafik -->
+            <a href="/moj-grafik" class="quick-action-card">
+                <div class="quick-action-icon" style="background: var(--primary-light); color: var(--primary);">
+                    📅
+                </div>
+                <div class="quick-action-title">Mój grafik pracy</div>
+                <div class="quick-action-desc">Przeglądaj swój opublikowany harmonogram zmian i szczegóły godzin pracy.</div>
+            </a>
+
+            <!-- Action: Dyspozycyjnosc -->
+            <a href="/dyspozycyjnosc" class="quick-action-card">
+                <div class="quick-action-icon" style="background: rgba(16, 185, 129, 0.15); color: var(--success);">
+                    ⏱️
+                </div>
+                <div class="quick-action-title">Moja dyspozycyjność</div>
+                <div class="quick-action-desc">Zgłoś swoją dostępność na kolejny miesiąc ({{nextMonthName}} {{targetYear}}).</div>
+            </a>
+
+            {{#if admin}}
+            <!-- Action: Zarzadzaj grafikami -->
+            <a href="/admin/grafiki" class="quick-action-card">
+                <div class="quick-action-icon" style="background: linear-gradient(135deg, #6366f1, #8b5cf6); color: white;">
+                    ⚙️
+                </div>
+                <div class="quick-action-title">Zarządzaj grafikami</div>
+                <div class="quick-action-desc">Planuj zapotrzebowanie, twórz harmonogramy i publikuj grafiki załodze.</div>
+            </a>
+
+            <!-- Action: Panel Administracyjny -->
+            <a href="/admin" class="quick-action-card">
+                <div class="quick-action-icon" style="background: rgba(245, 158, 11, 0.15); color: var(--warning);">
+                    🛡️
+                </div>
+                <div class="quick-action-title">Panel administracyjny</div>
+                <div class="quick-action-desc">Przejdź do pełnego panelu sterowania organizacją i użytkownikami.</div>
+            </a>
+
+            <!-- Action: Zaloga -->
+            <a href="/admin/crew" class="quick-action-card">
+                <div class="quick-action-icon" style="background: rgba(168, 85, 247, 0.15); color: #9333ea;">
+                    👥
+                </div>
+                <div class="quick-action-title">Zarządzaj załogą</div>
+                <div class="quick-action-desc">Rejestracja i edycja pracowników przypisanych do Twojej organizacji.</div>
+            </a>
+            {{/if}}
+        </section>
+
+        <!-- Upcoming Shifts List -->
+        <h2 class="home-section-title">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="10"></circle>
+                <polyline points="12 6 12 12 16 14"></polyline>
+            </svg>
+            Twoje nadchodzące zmiany
+        </h2>
+
+        <section class="upcoming-shifts-card">
+            {{#if upcomingShifts.length}}
+                {{#each upcomingShifts}}
+                <div class="upcoming-shift-row">
+                    <div class="upcoming-shift-date">
+                        <div class="shift-day-bubble">{{day}}</div>
+                        <div>
+                            <strong>{{dayName}}, {{date}}</strong>
+                            <div style="font-size: 0.8rem; color: var(--text-tertiary);">Harmonogram pracy</div>
+                        </div>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 12px;">
+                        <span class="status-pill status-shift">
+                            ● {{shift_name}}
+                        </span>
+                        <span style="font-family: var(--font-mono); font-size: 0.9rem; font-weight: 600; color: var(--text-primary);">
+                            {{start}} – {{end}}
+                        </span>
+                    </div>
+                </div>
+                {{/each}}
+            {{else}}
+                <div style="text-align: center; padding: 32px; color: var(--text-tertiary);">
+                    <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.4" style="margin-bottom: 12px; display: block; margin-left: auto; margin-right: auto;">
+                        <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                        <line x1="16" y1="2" x2="16" y2="6"></line>
+                        <line x1="8" y1="2" x2="8" y2="6"></line>
+                        <line x1="3" y1="10" x2="21" y2="10"></line>
+                    </svg>
+                    Brak opublikowanych zmian w najbliższym czasie.
+                </div>
+            {{/if}}
+        </section>
     </main>
+
     {{> footer}}
 </body>
 

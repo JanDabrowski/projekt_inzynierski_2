@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="pl">
+
+<head>
+    {{> head}}
+    <link rel="stylesheet" href="/styles/admin.css">
+    <link rel="stylesheet" href="/styles/admin-crew.css">
+    <style>
+        .builder-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .builder-actions {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .builder-toolbar {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            padding: 16px 20px;
+            margin-bottom: 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+
+        .btn-magic {
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: var(--radius-md);
+            font-weight: 600;
+            font-size: 0.95rem;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.35);
+            transition: all var(--transition-fast);
+        }
+
+        .btn-magic:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 18px rgba(99, 102, 241, 0.45);
+        }
+
+        .builder-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            margin-bottom: 40px;
+        }
+
+        .day-builder-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            padding: 16px 20px;
+            box-shadow: var(--card-shadow);
+            transition: border-color var(--transition-fast);
+        }
+
+        .day-builder-card.is-weekend {
+            background: rgba(245, 158, 11, 0.02);
+            border-color: rgba(245, 158, 11, 0.25);
+        }
+
+        [data-theme="dark"] .day-builder-card.is-weekend {
+            background: rgba(245, 158, 11, 0.04);
+        }
+
+        .day-builder-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 14px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .day-title-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .day-number-badge {
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            background: var(--primary-light);
+            color: var(--primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.15rem;
+            font-weight: 700;
+        }
+
+        .day-name-label {
+            font-size: 1.05rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .shifts-columns {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 16px;
+        }
+
+        .shift-slot-box {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .shift-slot-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .shift-name-tag {
+            font-weight: 700;
+            font-size: 0.9rem;
+            color: var(--text-primary);
+        }
+
+        .shift-hours-tag {
+            font-size: 0.75rem;
+            color: var(--text-tertiary);
+            font-family: var(--font-mono);
+        }
+
+        .demand-input-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            font-size: 0.825rem;
+            color: var(--text-secondary);
+            padding: 6px 8px;
+            background: var(--card-bg);
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border-color);
+        }
+
+        .demand-input {
+            width: 60px;
+            padding: 4px 8px;
+            border: 1px solid var(--border-color);
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            border-radius: 4px;
+            text-align: center;
+            font-weight: 700;
+        }
+
+        .assigned-list {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            min-height: 40px;
+        }
+
+        .assigned-pill {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            padding: 6px 10px;
+            border-radius: var(--radius-md);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            font-size: 0.85rem;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+
+        .assigned-pill-remove {
+            color: var(--danger);
+            cursor: pointer;
+            border: none;
+            background: transparent;
+            font-size: 1.1rem;
+            line-height: 1;
+            padding: 0 4px;
+        }
+
+        .assign-select-btn {
+            background: transparent;
+            border: 1px dashed var(--border-hover);
+            color: var(--text-secondary);
+            padding: 6px 12px;
+            border-radius: var(--radius-md);
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: all var(--transition-fast);
+            text-align: center;
+        }
+
+        .assign-select-btn:hover {
+            border-color: var(--primary);
+            color: var(--primary);
+            background: var(--primary-light);
+        }
+
+        /* Modal for adding user to shift */
+        .assign-modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: var(--overlay-bg);
+            backdrop-filter: blur(4px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 999;
+            padding: 16px;
+        }
+
+        .assign-modal-backdrop.open {
+            display: flex;
+        }
+
+        .assign-modal {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-xl);
+            width: 100%;
+            max-width: 520px;
+            box-shadow: var(--card-shadow-hover);
+            overflow: hidden;
+        }
+
+        .user-candidate-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 14px;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            margin-bottom: 8px;
+            cursor: pointer;
+            transition: all var(--transition-fast);
+        }
+
+        .user-candidate-row:hover {
+            border-color: var(--primary);
+            background: var(--primary-light);
+        }
+
+        .avail-tag {
+            font-size: 0.75rem;
+            font-weight: 600;
+            padding: 3px 8px;
+            border-radius: 4px;
+        }
+
+        .avail-tag.preferred {
+            background: rgba(16, 185, 129, 0.15);
+            color: var(--success);
+        }
+
+        .avail-tag.available {
+            background: rgba(99, 102, 241, 0.15);
+            color: var(--primary);
+        }
+
+        .avail-tag.off {
+            background: rgba(239, 68, 68, 0.15);
+            color: var(--danger);
+        }
+    </style>
+</head>
+
+<body>
+    {{> header}}
+
+    <main class="main-container crew-main">
+        <div class="builder-header">
+            <div>
+                <h1 class="crew-title">
+                    {{#if scheduleId}}Edycja grafiku:{{else}}Kreator grafiku:{{/if}} {{monthName}} {{year}}
+                </h1>
+                <p class="crew-subtitle">
+                    {{#if isGlobalAdmin}}
+                    Organizacja:
+                    <select id="builderOrgSelect" class="preset-select" style="padding: 4px 10px; font-weight: 600; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-secondary); color: var(--text-primary);" onchange="location.href='/admin/grafiki/kreator?month={{month}}&year={{year}}&org=' + this.value">
+                        {{#each organizations}}
+                        <option value="{{name}}" {{#if isSelected}}selected{{/if}}>{{name}}</option>
+                        {{/each}}
+                    </select>
+                    {{else}}
+                    Organizacja: <strong>{{organization}}</strong>
+                    {{/if}}
+                    | Status: <span id="currentStatusBadge" style="font-weight: 700; text-transform: uppercase;">{{status}}</span>
+                </p>
+            </div>
+            <div class="builder-actions">
+                <a href="/admin/grafiki" class="crew-add-btn" style="background: #64748b;">
+                    Wróć do listy
+                </a>
+                <button type="button" id="saveDraftBtn" class="crew-add-btn" style="background: var(--bg-tertiary); color: var(--text-primary); border: 1px solid var(--border-color);">
+                    💾 Zapisz wersję roboczą
+                </button>
+                <button type="button" id="publishBtn" class="crew-add-btn" style="background: var(--success);">
+                    🚀 Opublikuj grafik pracownikom
+                </button>
+            </div>
+        </div>
+
+        <!-- Toolbar with Magic Auto-Scheduler -->
+        <div class="builder-toolbar">
+            <div style="display: flex; align-items: center; gap: 16px; flex-wrap: wrap;">
+                <button type="button" id="autoScheduleBtn" class="btn-magic">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+                    </svg>
+                    Zaproponuj grafik (automatyczne ułożenie)
+                </button>
+                <span style="font-size: 0.85rem; color: var(--text-secondary);">
+                    Algorytm automatycznie dobierze personel do wpisanego zapotrzebowania na podstawie zgłoszonej dyspozycyjności.
+                </span>
+            </div>
+
+            <div style="display: flex; align-items: center; gap: 8px;">
+                <label style="font-size: 0.85rem; color: var(--text-secondary);">Ustaw domyślne zapotrzebowanie:</label>
+                <input type="number" id="quickDemandCount" min="0" max="20" value="1" style="width: 50px; padding: 6px; text-align: center; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-secondary); color: var(--text-primary);">
+                <button type="button" id="applyQuickDemandBtn" class="preset-btn" style="padding: 6px 12px; font-size: 0.8rem; background: var(--primary); color: white; border: none; border-radius: 6px; cursor: pointer;">
+                    Ustaw na wszystkie dni
+                </button>
+            </div>
+        </div>
+
+        <!-- Days and Shifts Grid -->
+        <div class="builder-grid" id="builderGrid">
+            {{#each days}}
+            <div class="day-builder-card {{#if isWeekend}}is-weekend{{/if}}" data-day="{{day}}" data-date="{{date}}">
+                <div class="day-builder-top">
+                    <div class="day-title-info">
+                        <div class="day-number-badge">{{day}}</div>
+                        <div>
+                            <span class="day-name-label">{{dayOfWeekName}}</span>
+                            <span style="font-size: 0.8rem; color: var(--text-tertiary); margin-left: 6px;">{{date}}</span>
+                            {{#if isWeekend}}
+                            <span style="font-size: 0.7rem; background: rgba(245, 158, 11, 0.2); color: var(--warning-text); font-weight: 700; padding: 2px 6px; border-radius: 4px; margin-left: 6px;">WEEKEND</span>
+                            {{/if}}
+                        </div>
+                    </div>
+                </div>
+
+                <div class="shifts-columns">
+                    {{#each ../shifts}}
+                    <div class="shift-slot-box" data-shift="{{name}}" data-start="{{start}}" data-end="{{end}}">
+                        <div class="shift-slot-header">
+                            <span class="shift-name-tag">{{name}}</span>
+                            <span class="shift-hours-tag">{{start}}–{{end}}</span>
+                        </div>
+
+                        <!-- Demand for this shift on this day -->
+                        <div class="demand-input-row">
+                            <span>Wymagane osób:</span>
+                            <input type="number" min="0" max="50" value="1" class="demand-input day-shift-demand" data-day="{{../day}}" data-shift="{{name}}">
+                        </div>
+
+                        <!-- Assigned users container -->
+                        <div class="assigned-list" id="assigned-{{../day}}-{{name}}">
+                            <!-- Injected by JS -->
+                        </div>
+
+                        <button type="button" class="assign-select-btn" onclick="openAssignModal({{../day}}, '{{name}}')">
+                            + Przypisz pracownika
+                        </button>
+                    </div>
+                    {{/each}}
+                </div>
+            </div>
+            {{/each}}
+        </div>
+    </main>
+
+    <!-- Modal for manually assigning an employee to a day & shift -->
+    <div id="assignModal" class="assign-modal-backdrop">
+        <div class="assign-modal">
+            <div class="avail-modal-header">
+                <h3 id="modalAssignTitle">Przypisz pracownika</h3>
+                <button type="button" class="avail-modal-close" onclick="closeAssignModal()">&times;</button>
+            </div>
+            <div style="padding: 20px; max-height: 400px; overflow-y: auto;" id="candidatesList">
+                <!-- User candidates list injected by JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Safe Data Injections -->
+    <script id="server-employees-data" type="application/json">
+        {{{json employees}}}
+    </script>
+    <script id="server-shifts-data" type="application/json">
+        {{{json shifts}}}
+    </script>
+    <script id="server-existing-data" type="application/json">
+        {{{json existingSchedule}}}
+    </script>
+
+    <script>
+        (function() {
+            const month = {{month}};
+            const year = {{year}};
+            const scheduleId = "{{scheduleId}}";
+            const organization = "{{organization}}";
+
+            let employees = [];
+            try {
+                const rawEmp = document.getElementById('server-employees-data').textContent.trim();
+                if (rawEmp) employees = JSON.parse(rawEmp);
+            } catch(e) {}
+
+            let orgShifts = [];
+            try {
+                const rawShifts = document.getElementById('server-shifts-data').textContent.trim();
+                if (rawShifts) orgShifts = JSON.parse(rawShifts);
+            } catch(e) {}
+
+            let existingSchedule = null;
+            try {
+                const rawExisting = document.getElementById('server-existing-data').textContent.trim();
+                if (rawExisting) existingSchedule = JSON.parse(rawExisting);
+            } catch(e) {}
+
+            // Schedule State: Map: `${day}_${shiftName}` -> Array of { user_id, name }
+            const assignedMap = new Map();
+
+            // Load existing if available
+            if (existingSchedule && Array.isArray(existingSchedule.schedule)) {
+                existingSchedule.schedule.forEach(dayItem => {
+                    if (Array.isArray(dayItem.shifts)) {
+                        dayItem.shifts.forEach(s => {
+                            const key = `${dayItem.day}_${s.shift_name}`;
+                            assignedMap.set(key, s.assigned || []);
+
+                            // Also restore demand input
+                            const input = document.querySelector(`.day-shift-demand[data-day="${dayItem.day}"][data-shift="${s.shift_name}"]`);
+                            if (input && typeof s.demand !== 'undefined') {
+                                input.value = s.demand;
+                            }
+                        });
+                    }
+                });
+            }
+
+            // Render all assigned lists
+            function renderAllAssigned() {
+                document.querySelectorAll('.day-builder-card').forEach(card => {
+                    const day = card.dataset.day;
+                    card.querySelectorAll('.shift-slot-box').forEach(slot => {
+                        const shiftName = slot.dataset.shift;
+                        const container = document.getElementById(`assigned-${day}-${shiftName}`);
+                        if (!container) return;
+
+                        const key = `${day}_${shiftName}`;
+                        const list = assignedMap.get(key) || [];
+                        container.innerHTML = '';
+
+                        list.forEach((u, idx) => {
+                            const pill = document.createElement('div');
+                            pill.className = 'assigned-pill';
+                            pill.innerHTML = `
+                                <span>👤 <strong>${u.name}</strong></span>
+                                <button type="button" class="assigned-pill-remove" onclick="removeAssigned(${day}, '${shiftName}', ${idx})" title="Usuń z tej zmiany">&times;</button>
+                            `;
+                            container.appendChild(pill);
+                        });
+                    });
+                });
+            }
+
+            window.removeAssigned = function(day, shiftName, index) {
+                const key = `${day}_${shiftName}`;
+                const list = assignedMap.get(key) || [];
+                list.splice(index, 1);
+                assignedMap.set(key, list);
+                renderAllAssigned();
+            };
+
+            // Quick Demand set
+            document.getElementById('applyQuickDemandBtn')?.addEventListener('click', () => {
+                const val = parseInt(document.getElementById('quickDemandCount').value) || 0;
+                document.querySelectorAll('.day-shift-demand').forEach(input => {
+                    input.value = val;
+                });
+            });
+
+            // Modal for assigning
+            let modalDay = null;
+            let modalShift = null;
+            window.openAssignModal = function(day, shiftName) {
+                modalDay = day;
+                modalShift = shiftName;
+                document.getElementById('modalAssignTitle').textContent = `Dzień ${day} — Zmiana ${shiftName}`;
+                const candidatesContainer = document.getElementById('candidatesList');
+                candidatesContainer.innerHTML = '';
+
+                const key = `${day}_${shiftName}`;
+                const currentAssigned = assignedMap.get(key) || [];
+
+                employees.forEach(emp => {
+                    const isAlreadyOnThisShift = currentAssigned.some(a => String(a.user_id) === String(emp._id));
+                    if (isAlreadyOnThisShift) return;
+
+                    // Check user availability for this day
+                    let availStatus = 'Brak deklaracji';
+                    let tagClass = 'available';
+                    let note = '';
+
+                    if (emp.avail && emp.avail.days && emp.avail.days[day]) {
+                        const dInfo = emp.avail.days[day];
+                        note = dInfo.note ? `("${dInfo.note}")` : '';
+                        if (dInfo.status === 'shift' && dInfo.shift_name === shiftName) {
+                            availStatus = `Preferuje tę zmianę ${note}`;
+                            tagClass = 'preferred';
+                        } else if (dInfo.status === 'available') {
+                            availStatus = `Dostępny cały dzień ${note}`;
+                            tagClass = 'available';
+                        } else if (dInfo.status === 'custom') {
+                            availStatus = `Własne: ${dInfo.time_start}-${dInfo.time_end} ${note}`;
+                            tagClass = 'available';
+                        } else if (dInfo.status === 'unavailable') {
+                            availStatus = `Zadeklarował wolne! ${note}`;
+                            tagClass = 'off';
+                        } else {
+                            availStatus = 'Brak deklaracji';
+                        }
+                    }
+
+                    const row = document.createElement('div');
+                    row.className = 'user-candidate-row';
+                    row.innerHTML = `
+                        <div>
+                            <strong>${emp.name}</strong>
+                            <div style="font-size: 0.8rem; color: var(--text-tertiary);">${emp.email}</div>
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 8px;">
+                            <span class="avail-tag ${tagClass}">${availStatus}</span>
+                            <button type="button" class="preset-btn" style="padding: 4px 10px; font-size: 0.8rem; background: var(--primary); color: white; border: none; border-radius: 4px;">Dodaj</button>
+                        </div>
+                    `;
+
+                    row.addEventListener('click', () => {
+                        const list = assignedMap.get(key) || [];
+                        list.push({ user_id: emp._id, name: emp.name });
+                        assignedMap.set(key, list);
+                        renderAllAssigned();
+                        closeAssignModal();
+                    });
+
+                    candidatesContainer.appendChild(row);
+                });
+
+                document.getElementById('assignModal').classList.add('open');
+            };
+
+            window.closeAssignModal = function() {
+                document.getElementById('assignModal').classList.remove('open');
+            };
+
+            // Magic Auto-Scheduler ("Zaproponuj grafik")
+            document.getElementById('autoScheduleBtn')?.addEventListener('click', () => {
+                if (!confirm("Czy chcesz, aby system automatycznie ułożył propozycję grafiku na podstawie zapotrzebowania i dyspozycyjności pracowników?")) {
+                    return;
+                }
+
+                // Track total shifts per employee for fair distribution
+                const workCount = {};
+                employees.forEach(e => { workCount[e._id] = 0; });
+
+                assignedMap.clear();
+
+                const dayCards = document.querySelectorAll('.day-builder-card');
+                dayCards.forEach(card => {
+                    const day = parseInt(card.dataset.day);
+                    const dayAssignedUsers = new Set();
+
+                    card.querySelectorAll('.shift-slot-box').forEach(slot => {
+                        const shiftName = slot.dataset.shift;
+                        const demandInput = slot.querySelector('.day-shift-demand');
+                        const demandCount = parseInt(demandInput ? demandInput.value : 0) || 0;
+
+                        if (demandCount <= 0) return;
+
+                        // Filter candidates who are not unavailable and not already working on this day
+                        const candidates = employees.map(emp => {
+                            let score = 0;
+                            let isOff = false;
+
+                            if (emp.avail && emp.avail.days && emp.avail.days[day]) {
+                                const dInfo = emp.avail.days[day];
+                                if (dInfo.status === 'shift' && dInfo.shift_name === shiftName) {
+                                    score = 100; // top priority
+                                } else if (dInfo.status === 'available') {
+                                    score = 80;
+                                } else if (dInfo.status === 'custom') {
+                                    score = 60;
+                                } else if (dInfo.status === 'unavailable') {
+                                    isOff = true; // explicitly requested off
+                                }
+                            } else {
+                                score = 20; // no declaration, can still work if needed
+                            }
+
+                            return {
+                                emp,
+                                score,
+                                isOff,
+                                totalWork: workCount[emp._id] || 0
+                            };
+                        }).filter(c => !c.isOff && !dayAssignedUsers.has(String(c.emp._id)));
+
+                        // Sort by score DESC, then totalWork ASC (fair workload balancing)
+                        candidates.sort((a, b) => {
+                            if (b.score !== a.score) return b.score - a.score;
+                            return a.totalWork - b.totalWork;
+                        });
+
+                        const selected = candidates.slice(0, demandCount);
+                        const key = `${day}_${shiftName}`;
+                        const list = [];
+
+                        selected.forEach(c => {
+                            list.push({ user_id: c.emp._id, name: c.emp.name });
+                            dayAssignedUsers.add(String(c.emp._id));
+                            workCount[c.emp._id] = (workCount[c.emp._id] || 0) + 1;
+                        });
+
+                        assignedMap.set(key, list);
+                    });
+                });
+
+                renderAllAssigned();
+                alert("Harmonogram został automatycznie zaproponowany! Możesz teraz ręcznie nanieść poprawki przed zapisem lub publikacją.");
+            });
+
+            // Save / Publish
+            async function saveSchedule(targetStatus) {
+                const schedulePayload = [];
+                const demandPayload = [];
+
+                document.querySelectorAll('.day-builder-card').forEach(card => {
+                    const day = parseInt(card.dataset.day);
+                    const date = card.dataset.date;
+                    const dayShifts = [];
+
+                    card.querySelectorAll('.shift-slot-box').forEach(slot => {
+                        const shiftName = slot.dataset.shift;
+                        const start = slot.dataset.start;
+                        const end = slot.dataset.end;
+                        const demandInput = slot.querySelector('.day-shift-demand');
+                        const demandVal = parseInt(demandInput ? demandInput.value : 0) || 0;
+
+                        const key = `${day}_${shiftName}`;
+                        const assignedList = assignedMap.get(key) || [];
+
+                        dayShifts.push({
+                            shift_name: shiftName,
+                            start: start,
+                            end: end,
+                            demand: demandVal,
+                            assigned: assignedList
+                        });
+
+                        demandPayload.push({
+                            day: day,
+                            shift_name: shiftName,
+                            count: demandVal
+                        });
+                    });
+
+                    schedulePayload.push({
+                        day: day,
+                        date: date,
+                        shifts: dayShifts
+                    });
+                });
+
+                try {
+                    const res = await fetch('/admin/grafiki/zapisz', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            scheduleId: scheduleId,
+                            organization: organization,
+                            month: month,
+                            year: year,
+                            status: targetStatus,
+                            demand: demandPayload,
+                            schedule: schedulePayload
+                        })
+                    });
+
+                    const data = await res.json();
+                    if (data.success) {
+                        alert(data.message);
+                        window.location.href = '/admin/grafiki';
+                    } else {
+                        alert("Błąd: " + (data.error || 'Nie udało się zapisać grafiku.'));
+                    }
+                } catch(e) {
+                    console.error("Save error:", e);
+                    alert("Wystąpił błąd podczas zapisywania.");
+                }
+            }
+
+            document.getElementById('saveDraftBtn')?.addEventListener('click', () => saveSchedule('draft'));
+            document.getElementById('publishBtn')?.addEventListener('click', () => {
+                if (confirm("Czy na pewno chcesz opublikować ten grafik pracownikom? Po publikacji stanie się on widoczny w zakładce 'Mój grafik' dla wszystkich przypisanych osób.")) {
+                    saveSchedule('published');
+                }
+            });
+
+            // Initial render
+            renderAllAssigned();
+        })();
+    </script>
+
+    {{> footer}}
+</body>
+
+</html>

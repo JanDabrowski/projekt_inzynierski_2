@@ -1,4 +1,4 @@
-const User = require("../db").User
+const { User, Organization, Availability } = require("../db")
 const mongoose = require('mongoose')
 const express = require("express")
 const router = express.Router()
@@ -57,24 +57,79 @@ router.get("/logout", authenticateToken, (req, res, next) => {
     res.redirect('/login')
 })
 
-router.get("/reg", authenticateToken, (req, res, next) => {
-    res.render("reg",
-        {
-            title: 'Rejestracja',
+router.get("/reg", authenticateToken, async (req, res, next) => {
+    if (req.user.role !== "admin") {
+        return res.redirect("/")
+    }
+    try {
+        const organizations = await Organization.find().sort({ name: 1 }).lean();
+        res.render("reg", {
+            title: 'Rejestracja pracownika',
+            user: req.user,
+            organizations: organizations,
+            defaultOrganization: req.user.organization !== 'global' ? req.user.organization : '',
             icon: '/images/dyspoflex-ico.svg'
-        })
+        });
+    } catch (err) {
+        console.error("Błąd podczas pobierania organizacji:", err);
+        res.render("reg", {
+            title: 'Rejestracja pracownika',
+            user: req.user,
+            organizations: [],
+            error: 'Nie udało się pobrać listy organizacji.',
+            icon: '/images/dyspoflex-ico.svg'
+        });
+    }
 })
 
 router.post("/reg", authenticateToken, async (req, res, next) => {
+    if (req.user.role !== "admin") {
+        return res.redirect("/")
+    }
+
+    const fetchOrgs = async () => {
+        return await Organization.find().sort({ name: 1 }).lean();
+    };
+
+    const organizationName = req.body.organization ? req.body.organization.trim() : '';
+    if (!organizationName) {
+        const organizations = await fetchOrgs();
+        return res.status(400).render('reg', {
+            title: 'Rejestracja pracownika',
+            user: req.user,
+            organizations: organizations,
+            formData: req.body,
+            error: 'Proszę wybrać organizację z listy.',
+            icon: '/images/dyspoflex-ico.svg'
+        });
+    }
+
+    const orgExists = await Organization.findOne({ name: organizationName });
+    if (!orgExists && organizationName !== 'global') {
+        const organizations = await fetchOrgs();
+        return res.status(400).render('reg', {
+            title: 'Rejestracja pracownika',
+            user: req.user,
+            organizations: organizations,
+            formData: req.body,
+            error: 'Wybrana organizacja nie istnieje w systemie.',
+            icon: '/images/dyspoflex-ico.svg'
+        });
+    }
+
     const crypto = require('crypto');
     const username = req.body.email;
     const existingUser = await User.findOne({ username: username });
     if (existingUser) {
+        const organizations = await fetchOrgs();
         return res.status(400).render('reg', {
-            title: 'Rejestracja',
-            icon: '/images/dyspoflex-ico.svg',
-            error: 'Użytkownik o podanym adresie e-mail już istnieje.'
-        })
+            title: 'Rejestracja pracownika',
+            user: req.user,
+            organizations: organizations,
+            formData: req.body,
+            error: 'Użytkownik o podanym adresie e-mail już istnieje.',
+            icon: '/images/dyspoflex-ico.svg'
+        });
     }
     try {
         let verCode;
@@ -85,8 +140,8 @@ router.post("/reg", authenticateToken, async (req, res, next) => {
                 process.env.ACCESS_TOKEN_SECRET,
                 { expiresIn: '72h' }
             );
-            const existingUser = await User.findOne({ ver_code: verCode });
-            if (!existingUser) {
+            const existingUserVer = await User.findOne({ ver_code: verCode });
+            if (!existingUserVer) {
                 isUnique = true;
             }
         }
@@ -103,7 +158,7 @@ router.post("/reg", authenticateToken, async (req, res, next) => {
             role: 'user',
             created_at: Date.now(),
             updated_at: Date.now(),
-            organization: req.body.organization,
+            organization: organizationName,
             ver_code: verCode,
             is_verified: false,
             meta: {
@@ -123,15 +178,38 @@ router.post("/reg", authenticateToken, async (req, res, next) => {
             }
         });
 
-        await mail.sendVerificationEmail(user.email, verCode, username, tempPassword);
+        try {
+            await mail.sendVerificationEmail(user.email, verCode, username, tempPassword);
+        } catch (mailErr) {
+            console.error("Błąd podczas wysyłania e-maila weryfikacyjnego:", mailErr);
+        }
 
-        res.send({
-            ...user.toObject(),
-            tempPassword: tempPassword
+        if (req.headers.accept && req.headers.accept.includes('application/json') && !req.headers.accept.includes('text/html')) {
+            return res.send({
+                ...user.toObject(),
+                tempPassword: tempPassword
+            });
+        }
+
+        const organizations = await fetchOrgs();
+        res.render('reg', {
+            title: 'Rejestracja pracownika',
+            user: req.user,
+            organizations: organizations,
+            success: `Pracownik ${user.meta.first_name} ${user.meta.last_name} (${user.email}) został pomyślnie zarejestrowany i przypisany do organizacji "${user.organization}".`,
+            icon: '/images/dyspoflex-ico.svg'
         });
     } catch (err) {
         console.error("Błąd podczas rejestracji:", err);
-        res.send(err);
+        const organizations = await fetchOrgs();
+        res.status(500).render('reg', {
+            title: 'Rejestracja pracownika',
+            user: req.user,
+            organizations: organizations,
+            formData: req.body,
+            error: 'Wystąpił nieoczekiwany błąd serwera podczas rejestracji.',
+            icon: '/images/dyspoflex-ico.svg'
+        });
     }
 })
 
@@ -377,6 +455,240 @@ router.post('/reset-password', async (req, res, next) => {
         });
     }
 })
+const POLISH_MONTHS = [
+    'Styczeń', 'Luty', 'Marzec', 'Kwiecień', 'Maj', 'Czerwiec',
+    'Lipiec', 'Sierpień', 'Wrzesień', 'Październik', 'Listopad', 'Grudzień'
+];
+const POLISH_MONTHS_GEN = [
+    'stycznia', 'lutego', 'marca', 'kwietnia', 'maja', 'czerwca',
+    'lipca', 'sierpnia', 'września', 'października', 'listopada', 'grudnia'
+];
+const POLISH_DAYS = ['Niedziela', 'Poniedziałek', 'Wtorek', 'Środa', 'Czwartek', 'Piątek', 'Sobota'];
+const POLISH_DAYS_SHORT = ['Nd', 'Pn', 'Wt', 'Śr', 'Cz', 'Pt', 'Sb'];
+
+router.get('/dyspozycyjnosc', authenticateToken, async (req, res, next) => {
+    try {
+        const now = new Date();
+        const currentYear = now.getFullYear();
+        const currentMonth = now.getMonth(); // 0 - 11
+        const currentDay = now.getDate();
+
+        // Calculate next month (target month for availability submission)
+        let targetMonthIndex = currentMonth + 1;
+        let targetYear = currentYear;
+        if (targetMonthIndex > 11) {
+            targetMonthIndex = 0;
+            targetYear += 1;
+        }
+        const targetMonth = targetMonthIndex + 1; // 1 - 12
+
+        // Organization & Admin-set deadline
+        let org = null;
+        if (req.user.organization && req.user.organization !== 'global') {
+            org = await Organization.findOne({ name: req.user.organization }).lean();
+        }
+        if (!org) {
+            org = await Organization.findOne().lean();
+        }
+
+        const deadlineDay = (org && org.settings && typeof org.settings.availability_to_days === 'number')
+            ? org.settings.availability_to_days
+            : 15;
+
+        // Is submission locked? Available only until deadlineDay of current month
+        const isLocked = currentDay > deadlineDay;
+        const daysRemaining = deadlineDay - currentDay;
+
+        // Organization shifts
+        const shifts = (org && org.settings && Array.isArray(org.settings.shifts))
+            ? org.settings.shifts
+            : [];
+
+        // Fetch user's existing availability record for target month/year
+        const existingAvailability = await Availability.findOne({
+            user: req.user._id,
+            year: targetYear,
+            month: targetMonth
+        }).lean();
+
+        const entriesMap = {};
+        if (existingAvailability && Array.isArray(existingAvailability.entries)) {
+            existingAvailability.entries.forEach(e => {
+                entriesMap[e.day] = e;
+            });
+        }
+
+        // Calculate days in the target month
+        const daysInTargetMonth = new Date(targetYear, targetMonthIndex + 1, 0).getDate();
+        const daysList = [];
+
+        for (let d = 1; d <= daysInTargetMonth; d++) {
+            const dateObj = new Date(targetYear, targetMonthIndex, d);
+            const dayOfWeek = dateObj.getDay(); // 0 is Sunday, 6 is Saturday
+            const isWeekend = dayOfWeek === 0 || dayOfWeek === 6;
+            const existingEntry = entriesMap[d];
+
+            const dateStr = `${targetYear}-${String(targetMonth).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+
+            daysList.push({
+                day: d,
+                date: dateStr,
+                dayOfWeekName: POLISH_DAYS[dayOfWeek],
+                dayOfWeekShort: POLISH_DAYS_SHORT[dayOfWeek],
+                dayOfWeek: dayOfWeek,
+                isWeekend: isWeekend,
+                status: existingEntry ? existingEntry.status : '',
+                shift_name: existingEntry ? (existingEntry.shift_name || '') : '',
+                time_start: existingEntry ? (existingEntry.time_start || '') : '',
+                time_end: existingEntry ? (existingEntry.time_end || '') : '',
+                note: existingEntry ? (existingEntry.note || '') : ''
+            });
+        }
+
+        res.render('myavailability', {
+            title: 'Moja dyspozycyjność',
+            user: req.user,
+            admin: req.user.role === 'admin',
+            icon: '/images/dyspoflex-ico.svg',
+            targetMonth: targetMonth,
+            targetMonthIndex: targetMonthIndex,
+            targetMonthName: POLISH_MONTHS[targetMonthIndex],
+            targetYear: targetYear,
+            currentDay: currentDay,
+            currentMonthNameGen: POLISH_MONTHS_GEN[currentMonth],
+            deadlineDay: deadlineDay,
+            isLocked: isLocked,
+            daysRemaining: daysRemaining,
+            isLastDay: daysRemaining === 0,
+            shifts: shifts,
+            days: daysList,
+            general_note: existingAvailability ? existingAvailability.general_note : '',
+            hasExistingData: !!existingAvailability,
+            lastUpdated: existingAvailability ? existingAvailability.updated_at : null,
+            orgName: org ? org.name : (req.user.organization || 'Brak organizacji'),
+            querySuccess: req.query.success === 'saved',
+            queryError: req.query.error
+        });
+    } catch (err) {
+        console.error('Błąd podczas ładowania dyspozycyjności:', err);
+        next(err);
+    }
+});
+
+router.post('/dyspozycyjnosc', authenticateToken, async (req, res, next) => {
+    try {
+        const now = new Date();
+        const currentYear = now.getFullYear();
+        const currentMonth = now.getMonth();
+        const currentDay = now.getDate();
+
+        // Calculate next month
+        let targetMonthIndex = currentMonth + 1;
+        let targetYear = currentYear;
+        if (targetMonthIndex > 11) {
+            targetMonthIndex = 0;
+            targetYear += 1;
+        }
+        const targetMonth = targetMonthIndex + 1;
+
+        // Organization & Deadline
+        let org = null;
+        if (req.user.organization && req.user.organization !== 'global') {
+            org = await Organization.findOne({ name: req.user.organization }).lean();
+        }
+        if (!org) {
+            org = await Organization.findOne().lean();
+        }
+
+        const deadlineDay = (org && org.settings && typeof org.settings.availability_to_days === 'number')
+            ? org.settings.availability_to_days
+            : 15;
+
+        // Verify deadline: only allowed up to deadlineDay of current month
+        if (currentDay > deadlineDay) {
+            const errorMsg = `Termin składania dyspozycyjności na miesiąc ${POLISH_MONTHS[targetMonthIndex]} minął w dniu ${deadlineDay} ${POLISH_MONTHS_GEN[currentMonth]}. Edycja została zablokowana.`;
+            if (req.headers.accept?.includes('application/json') || req.is('json')) {
+                return res.status(403).json({ success: false, error: errorMsg });
+            }
+            return res.redirect(`/dyspozycyjnosc?error=${encodeURIComponent(errorMsg)}`);
+        }
+
+        // Parse entries: could be sent as req.body.entries (JSON string or array)
+        let entries = [];
+        if (req.body.entries) {
+            if (typeof req.body.entries === 'string') {
+                try {
+                    entries = JSON.parse(req.body.entries);
+                } catch (e) {
+                    entries = [];
+                }
+            } else if (Array.isArray(req.body.entries)) {
+                entries = req.body.entries;
+            }
+        }
+
+        // Clean and sanitize entries
+        const daysInTargetMonth = new Date(targetYear, targetMonthIndex + 1, 0).getDate();
+        const sanitizedEntries = [];
+
+        for (let d = 1; d <= daysInTargetMonth; d++) {
+            const clientEntry = entries.find(e => parseInt(e.day) === d) || {};
+            const dateStr = `${targetYear}-${String(targetMonth).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+            const status = ['available', 'unavailable', 'shift', 'custom'].includes(clientEntry.status)
+                ? clientEntry.status
+                : '';
+
+            sanitizedEntries.push({
+                day: d,
+                date: dateStr,
+                status: status,
+                shift_name: clientEntry.shift_name ? String(clientEntry.shift_name).trim() : '',
+                time_start: clientEntry.time_start ? String(clientEntry.time_start).trim() : '',
+                time_end: clientEntry.time_end ? String(clientEntry.time_end).trim() : '',
+                note: clientEntry.note ? String(clientEntry.note).trim() : ''
+            });
+        }
+
+        const generalNote = req.body.general_note ? String(req.body.general_note).trim() : '';
+
+        // Upsert availability
+        const savedAvailability = await Availability.findOneAndUpdate(
+            {
+                user: req.user._id,
+                year: targetYear,
+                month: targetMonth
+            },
+            {
+                user: req.user._id,
+                username: req.user.username,
+                organization: req.user.organization,
+                year: targetYear,
+                month: targetMonth,
+                entries: sanitizedEntries,
+                general_note: generalNote,
+                updated_at: new Date()
+            },
+            { upsert: true, new: true, setDefaultsOnInsert: true }
+        );
+
+        if (req.headers.accept?.includes('application/json') || req.is('json')) {
+            return res.json({
+                success: true,
+                message: `Dyspozycyjność na miesiąc ${POLISH_MONTHS[targetMonthIndex]} ${targetYear} została pomyślnie zapisana!`,
+                availability: savedAvailability
+            });
+        }
+
+        res.redirect('/dyspozycyjnosc?success=saved');
+    } catch (err) {
+        console.error('Błąd podczas zapisywania dyspozycyjności:', err);
+        if (req.headers.accept?.includes('application/json') || req.is('json')) {
+            return res.status(500).json({ success: false, error: 'Wystąpił błąd podczas zapisywania dyspozycyjności.' });
+        }
+        res.redirect('/dyspozycyjnosc?error=' + encodeURIComponent('Wystąpił błąd podczas zapisu.'));
+    }
+});
+
 
 const checkAndCreateAdmin = () => {
     User.findOne({

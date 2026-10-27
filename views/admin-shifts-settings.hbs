@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="pl">
+
+<head>
+    {{> head}}
+    <link rel="stylesheet" href="/styles/admin.css">
+    <link rel="stylesheet" href="/styles/admin-crew.css">
+    <style>
+        .shifts-dashboard-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 28px;
+            margin-top: 24px;
+        }
+
+        .tab-nav {
+            display: flex;
+            gap: 12px;
+            border-bottom: 1px solid var(--border-color);
+            margin-bottom: 24px;
+        }
+
+        .tab-btn {
+            background: transparent;
+            border: none;
+            padding: 12px 20px;
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            cursor: pointer;
+            border-bottom: 3px solid transparent;
+            transition: all var(--transition-fast);
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .tab-btn.active {
+            color: var(--primary);
+            border-bottom-color: var(--primary);
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .badge-status {
+            padding: 4px 10px;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .badge-published {
+            background: rgba(16, 185, 129, 0.15);
+            color: var(--success);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+        }
+
+        .badge-draft {
+            background: rgba(245, 158, 11, 0.15);
+            color: var(--warning);
+            border: 1px solid rgba(245, 158, 11, 0.3);
+        }
+
+        .filter-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            padding: 14px 20px;
+            border-radius: var(--radius-lg);
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .creator-quick-box {
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.08), rgba(16, 185, 129, 0.05));
+            border: 1px solid rgba(99, 102, 241, 0.25);
+            padding: 20px;
+            border-radius: var(--radius-lg);
+            margin-bottom: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+    </style>
+</head>
+
+<body>
+    {{> header}}
+
+    <main class="main-container crew-main">
+        <div class="crew-header">
+            <div>
+                <h1 class="crew-title">Zarządzanie grafikami pracy</h1>
+                <p class="crew-subtitle">Organizacja: <strong>{{organization}}</strong>. Twórz nowe harmonogramy, przeglądaj dyspozycyjność załogi oraz archiwalne grafiki.</p>
+            </div>
+            <div style="display: flex; gap: 12px;">
+                <a href="/admin" class="crew-add-btn" style="background: #64748b;">
+                    Wróć do panelu
+                </a>
+                <a href="/admin/grafiki/kreator?month={{selectedMonth}}&year={{selectedYear}}{{#if isGlobalAdmin}}&org={{organization}}{{/if}}" class="crew-add-btn">
+                    + Przygotuj nowy grafik
+                </a>
+            </div>
+        </div>
+
+        {{#if isGlobalAdmin}}
+        <div class="filter-bar" style="background: linear-gradient(135deg, rgba(99, 102, 241, 0.12), rgba(30, 41, 59, 0.4)); border-color: rgba(99, 102, 241, 0.4); margin-bottom: 24px;">
+            <div style="display: flex; align-items: center; gap: 10px;">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="2" y="7" width="6" height="10" rx="1" />
+                    <rect x="9" y="3" width="6" height="18" rx="1" />
+                    <rect x="16" y="9" width="6" height="8" rx="1" />
+                </svg>
+                <span style="font-weight: 600; font-size: 0.95rem; color: var(--text-primary);">Wybierz organizację (administrator globalny):</span>
+            </div>
+            <form action="/admin/grafiki" method="GET" style="display: flex; gap: 10px; align-items: center;">
+                <input type="hidden" name="month" value="{{selectedMonth}}">
+                <input type="hidden" name="year" value="{{selectedYear}}">
+                <select name="org" onchange="this.form.submit()" class="preset-select" style="padding: 8px 14px; font-weight: 600; border-radius: 6px; border: 1px solid var(--primary); background: var(--card-bg); color: var(--text-primary);">
+                    {{#each organizations}}
+                    <option value="{{name}}" {{#if isSelected}}selected{{/if}}>{{name}}</option>
+                    {{/each}}
+                </select>
+            </form>
+        </div>
+        {{/if}}
+
+        <!-- Tab Navigation -->
+        <div class="tab-nav">
+            <button type="button" class="tab-btn active" onclick="switchTab('tab-schedules', this)">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                    <line x1="16" y1="2" x2="16" y2="6"></line>
+                    <line x1="8" y1="2" x2="8" y2="6"></line>
+                    <line x1="3" y1="10" x2="21" y2="10"></line>
+                </svg>
+                Grafiki organizacji ({{schedules.length}})
+            </button>
+            <button type="button" class="tab-btn" onclick="switchTab('tab-availabilities', this)">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                    <circle cx="9" cy="7" r="4"></circle>
+                    <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                    <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                </svg>
+                Dyspozycyjność pracowników ({{selectedMonthName}} {{selectedYear}})
+            </button>
+        </div>
+
+        <!-- TAB 1: Schedules list (Active and Archival) -->
+        <div id="tab-schedules" class="tab-content active">
+            <!-- Quick Creator Banner -->
+            <div class="creator-quick-box">
+                <div>
+                    <h3 style="font-size: 1.15rem; margin-bottom: 4px; color: var(--text-primary);">
+                        Przygotuj grafik na kolejny miesiąc
+                    </h3>
+                    <p style="font-size: 0.875rem; color: var(--text-secondary);">
+                        Zdefiniuj zapotrzebowanie na zmiany, automatycznie ułóż grafik i opublikuj go pracownikom.
+                    </p>
+                </div>
+                <form action="/admin/grafiki/kreator" method="GET" style="display: flex; gap: 10px; align-items: center;">
+                    {{#if isGlobalAdmin}}
+                    <input type="hidden" name="org" value="{{organization}}">
+                    {{/if}}
+                    <select name="month" class="preset-select" style="padding: 8px 12px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--card-bg); color: var(--text-primary);">
+                        {{#each monthsList}}
+                        <option value="{{num}}" {{#if isSelected}}selected{{/if}}>{{name}}</option>
+                        {{/each}}
+                    </select>
+                    <select name="year" class="preset-select" style="padding: 8px 12px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--card-bg); color: var(--text-primary);">
+                        {{#each yearsList}}
+                        <option value="{{year}}" {{#if isSelected}}selected{{/if}}>{{year}}</option>
+                        {{/each}}
+                    </select>
+                    <button type="submit" class="crew-add-btn" style="padding: 9px 18px; font-size: 0.9rem;">
+                        Otwórz kreator
+                    </button>
+                </form>
+            </div>
+
+            <!-- Schedules Table -->
+            <div class="crew-table-container">
+                <table class="crew-table">
+                    <thead>
+                        <tr>
+                            <th>Miesiąc / Rok</th>
+                            <th>Nazwa grafiku</th>
+                            <th>Status</th>
+                            <th>Utworzono</th>
+                            <th>Autor</th>
+                            <th style="text-align: right;">Akcje</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {{#each schedules}}
+                        <tr>
+                            <td>
+                                <strong>{{monthName}} {{year}}</strong>
+                            </td>
+                            <td>{{title}}</td>
+                            <td>
+                                {{#if isPublished}}
+                                <span class="badge-status badge-published">
+                                    ● Opublikowany
+                                </span>
+                                {{else}}
+                                <span class="badge-status badge-draft">
+                                    ○ Wersja robocza
+                                </span>
+                                {{/if}}
+                            </td>
+                            <td>{{created_at}}</td>
+                            <td>{{created_by}}</td>
+                            <td style="text-align: right;">
+                                <div style="display: inline-flex; gap: 8px;">
+                                    <a href="/admin/grafiki/kreator?id={{_id}}" class="crew-action-btn edit-btn" style="text-decoration: none; padding: 6px 12px; font-size: 0.8rem; background: var(--primary); color: white; border-radius: 6px;">
+                                        Edytuj / Otwórz
+                                    </a>
+                                    <a href="/admin/grafiki/usun/{{_id}}" onclick="return confirm('Czy na pewno chcesz usunąć ten grafik?');" class="crew-action-btn delete-btn" style="text-decoration: none; padding: 6px 12px; font-size: 0.8rem; background: var(--danger); color: white; border-radius: 6px;">
+                                        Usuń
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                        {{else}}
+                        <tr>
+                            <td colspan="6" style="text-align: center; padding: 40px; color: var(--text-tertiary);">
+                                Brak utworzonych grafikównw organizacji. Kliknij przycisk powyżej, aby utworzyć pierwszy grafik.
+                            </td>
+                        </tr>
+                        {{/each}}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- TAB 2: Employee Availabilities Overview -->
+        <div id="tab-availabilities" class="tab-content">
+            <!-- Filter Bar -->
+            <div class="filter-bar">
+                <div style="font-weight: 600; font-size: 0.95rem; color: var(--text-primary);">
+                    Dyspozycyjność załogi na miesiąc: <strong>{{selectedMonthName}} {{selectedYear}}</strong>
+                </div>
+                <form action="/admin/grafiki" method="GET" style="display: flex; gap: 10px; align-items: center;">
+                    <select name="month" class="preset-select" style="padding: 8px 12px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-secondary); color: var(--text-primary);">
+                        {{#each monthsList}}
+                        <option value="{{num}}" {{#if isSelected}}selected{{/if}}>{{name}}</option>
+                        {{/each}}
+                    </select>
+                    <select name="year" class="preset-select" style="padding: 8px 12px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-secondary); color: var(--text-primary);">
+                        {{#each yearsList}}
+                        <option value="{{year}}" {{#if isSelected}}selected{{/if}}>{{year}}</option>
+                        {{/each}}
+                    </select>
+                    <button type="submit" class="preset-btn" style="padding: 8px 14px; background: var(--primary); color: white; border: none; border-radius: 6px; cursor: pointer;">
+                        Filtruj
+                    </button>
+                </form>
+            </div>
+
+            <!-- Availabilities Table -->
+            <div class="crew-table-container">
+                <table class="crew-table">
+                    <thead>
+                        <tr>
+                            <th>Pracownik</th>
+                            <th>Status deklaracji</th>
+                            <th>Dni dostępne</th>
+                            <th>Dni ze zmianą</th>
+                            <th>Dni wolne</th>
+                            <th>Uwagi ogólne</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {{#each employeeAvailabilities}}
+                        <tr>
+                            <td>
+                                <strong>{{name}}</strong>
+                                <div style="font-size: 0.8rem; color: var(--text-tertiary);">{{email}}</div>
+                            </td>
+                            <td>
+                                {{#if hasSubmitted}}
+                                <span class="badge-status badge-published">
+                                    ✓ Złożona
+                                </span>
+                                {{else}}
+                                <span class="badge-status badge-draft">
+                                    ○ Brak deklaracji
+                                </span>
+                                {{/if}}
+                            </td>
+                            <td>
+                                <strong style="color: var(--success);">{{availableDays}}</strong>
+                            </td>
+                            <td>
+                                <strong style="color: var(--primary);">{{shiftsCount}}</strong>
+                            </td>
+                            <td>
+                                <span style="color: var(--text-tertiary);">{{unavailableDays}}</span>
+                            </td>
+                            <td>
+                                {{#if general_note}}
+                                <span style="font-size: 0.85rem; color: var(--text-secondary); max-width: 300px; display: inline-block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="{{general_note}}">
+                                    💬 {{general_note}}
+                                </span>
+                                {{else}}
+                                <span style="color: var(--text-tertiary); font-size: 0.8rem;">—</span>
+                                {{/if}}
+                            </td>
+                        </tr>
+                        {{else}}
+                        <tr>
+                            <td colspan="6" style="text-align: center; padding: 40px; color: var(--text-tertiary);">
+                                Brak pracowników przypisanych do organizacji.
+                            </td>
+                        </tr>
+                        {{/each}}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        function switchTab(tabId, btn) {
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            btn.classList.add('active');
+            document.getElementById(tabId).classList.add('active');
+        }
+    </script>
+
+    {{> footer}}
+</body>
+
+</html>

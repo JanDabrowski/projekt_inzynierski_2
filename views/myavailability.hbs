@@ -1,0 +1,877 @@
+<!DOCTYPE html>
+<html lang="pl">
+
+<head>
+    {{> head}}
+</head>
+
+<body>
+    {{> header}}
+
+    <main class="main-container">
+        <!-- Toast Notification -->
+        <div id="availToast" class="avail-toast">
+            <span id="toastIcon"></span>
+            <span id="toastMsg"></span>
+        </div>
+
+        <!-- Page Header (matches moj-grafik) -->
+        <div class="my-shifts-header">
+            <h1 class="calendar-page-title">
+                Moja dyspozycyjność
+            </h1>
+            <p class="calendar-page-subtitle">
+                Witaj, <strong>{{user.meta.first_name}} {{user.meta.last_name}}</strong>.
+                Poniżej możesz określić swoją dyspozycyjność na kolejny miesiąc: <strong>{{targetMonthName}} {{targetYear}}</strong>.
+            </p>
+        </div>
+
+        {{#if querySuccess}}
+        <div class="success-msg" style="margin-bottom: 20px;">
+            Twoja dyspozycyjność na miesiąc {{targetMonthName}} {{targetYear}} została pomyślnie zapisana!
+        </div>
+        {{/if}}
+
+        {{#if queryError}}
+        <div class="error-msg" style="margin-bottom: 20px;">
+            {{queryError}}
+        </div>
+        {{/if}}
+
+        <!-- Deadline / Lock Banner -->
+        {{#if isLocked}}
+        <div class="avail-deadline-banner is-locked" style="margin-bottom: 20px;">
+            <div class="avail-deadline-content">
+                <div class="avail-deadline-icon">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                        <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                    </svg>
+                </div>
+                <div class="avail-deadline-text">
+                    <h3>Okres zgłaszania dyspozycyjności został zamknięty</h3>
+                    <p>Termin wyznaczony przez administratora upłynął w dniu <strong>{{deadlineDay}} {{currentMonthNameGen}}</strong>. Kalendarz jest w trybie tylko do odczytu.</p>
+                </div>
+            </div>
+            <div class="avail-deadline-badge">
+                Zablokowane do edycji
+            </div>
+        </div>
+        {{else}}
+        <div class="avail-deadline-banner is-open" style="margin-bottom: 20px;">
+            <div class="avail-deadline-content">
+                <div class="avail-deadline-icon">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <polyline points="12 6 12 12 16 14"></polyline>
+                    </svg>
+                </div>
+                <div class="avail-deadline-text">
+                    <h3>Składanie dyspozycyjności na miesiąc {{targetMonthName}} jest aktywne</h3>
+                    <p>Zgodnie z ustawieniami organizacji <strong>{{orgName}}</strong>, dyspozycyjność można składać do <strong>{{deadlineDay}} {{currentMonthNameGen}} (włącznie)</strong>.</p>
+                </div>
+            </div>
+            <div class="avail-deadline-badge">
+                {{#if isLastDay}}
+                ⚠️ Ostatni dzień na złożenie!
+                {{else}}
+                Pozostało dni: {{daysRemaining}}
+                {{/if}}
+            </div>
+        </div>
+        {{/if}}
+
+        <!-- Stats Overview Cards -->
+        <div class="avail-stats-grid" style="margin-bottom: 20px;">
+            <div class="avail-stat-card">
+                <div class="avail-stat-icon" style="background: rgba(16, 185, 129, 0.15); color: var(--success);">
+                    ✓
+                </div>
+                <div class="avail-stat-info">
+                    <div class="stat-value" id="statAvailable">0</div>
+                    <div class="stat-label">Dni dostępne</div>
+                </div>
+            </div>
+
+            <div class="avail-stat-card">
+                <div class="avail-stat-icon" style="background: rgba(99, 102, 241, 0.15); color: var(--primary);">
+                    ⚙
+                </div>
+                <div class="avail-stat-info">
+                    <div class="stat-value" id="statShifts">0</div>
+                    <div class="stat-label">Zmiany / Własne</div>
+                </div>
+            </div>
+
+            <div class="avail-stat-card">
+                <div class="avail-stat-icon" style="background: var(--bg-tertiary); color: var(--text-tertiary);">
+                    ✕
+                </div>
+                <div class="avail-stat-info">
+                    <div class="stat-value" id="statUnavailable">0</div>
+                    <div class="stat-label">Dni wolne</div>
+                </div>
+            </div>
+
+            <div class="avail-stat-card">
+                <div class="avail-stat-icon" style="background: rgba(100, 116, 139, 0.15); color: var(--text-tertiary);">
+                    ○
+                </div>
+                <div class="avail-stat-info">
+                    <div class="stat-value" id="statUnspecified">0</div>
+                    <div class="stat-label">Brak deklaracji</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick Presets Toolbar (Only when open) -->
+        {{#unless isLocked}}
+        <div class="avail-toolbar" style="margin-bottom: 20px;">
+            <div class="avail-toolbar-title">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+                </svg>
+                Szybkie uzupełnianie szablonem:
+            </div>
+            <div class="avail-presets-group">
+                <select id="workdaysPresetSelect" class="preset-select" aria-label="Wybierz szablon dla dni roboczych">
+                    <option value="available">Cały dzień dostępny (Pn–Pt)</option>
+                    {{#each shifts}}
+                    <option value="shift:{{name}}:{{start}}:{{end}}">{{name}} ({{start}}–{{end}}) (Pn–Pt)</option>
+                    {{/each}}
+                    <option value="unavailable">Niedostępny / Wolne (Pn–Pt)</option>
+                </select>
+                <button type="button" id="applyWorkdaysBtn" class="preset-btn">
+                    Ustaw Pn–Pt
+                </button>
+                <button type="button" id="setWeekendsFreeBtn" class="preset-btn">
+                    Ustaw weekendy jako wolne
+                </button>
+                <button type="button" id="clearAllBtn" class="preset-btn" style="color: var(--danger);">
+                    Wyczyść wszystko
+                </button>
+            </div>
+        </div>
+        {{/unless}}
+
+        <!-- Main Calendar Card (layout matches moj-grafik) -->
+        <div class="calendar-wrapper" id="calendar-root">
+            <div class="calendar-card" id="calendar-card">
+                <!-- Navigation / Month Header -->
+                <div class="calendar-nav">
+                    <div class="calendar-month-label" style="width: 100%; text-align: center;">
+                        <span class="calendar-month-name" id="cal-month-label">{{targetMonthName}}</span>
+                        <span class="calendar-year-label" id="cal-year-label">{{targetYear}}</span>
+                    </div>
+                </div>
+
+                <!-- Month View -->
+                <div id="calendar-month-view" class="calendar-month-view">
+                    <!-- Day-of-week header: Tydz, Pon, Wt, Śr, Czw, Pt, Sob, Nd -->
+                    <div class="calendar-grid-header" id="cal-grid-header">
+                        <div class="cal-week-num-header">Tydz</div>
+                        <div class="cal-day-header">Pon</div>
+                        <div class="cal-day-header">Wt</div>
+                        <div class="cal-day-header">Śr</div>
+                        <div class="cal-day-header">Czw</div>
+                        <div class="cal-day-header">Pt</div>
+                        <div class="cal-day-header weekend">Sob</div>
+                        <div class="cal-day-header weekend">Nd</div>
+                    </div>
+
+                    <!-- Calendar Body (Weeks and Days injected by JS) -->
+                    <div class="calendar-body" id="cal-body"></div>
+                </div>
+
+                <!-- Legend -->
+                <div class="calendar-legend">
+                    <div class="legend-item">
+                        <div class="legend-dot" style="background: var(--success);"></div>
+                        <span>Dostępny cały dzień</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-dot morning"></div>
+                        <span>Konkretna zmiana</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-dot night"></div>
+                        <span>Własne godziny</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-dot" style="background: var(--text-tertiary);"></div>
+                        <span>Niedostępny (wolne)</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-dot" style="border: 2px dashed var(--border-hover); background: transparent;"></div>
+                        <span>Brak deklaracji</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Form for General Note and Submission -->
+        <form id="availabilityForm" action="/dyspozycyjnosc" method="POST" style="margin-top: 24px;">
+            <input type="hidden" name="entries" id="entriesJsonInput">
+
+            <!-- General Monthly Note -->
+            <div class="avail-note-card">
+                <h3>
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                        <polyline points="14 2 14 8 20 8"></polyline>
+                        <line x1="16" y1="13" x2="8" y2="13"></line>
+                        <line x1="16" y1="17" x2="8" y2="17"></line>
+                        <polyline points="10 9 9 9 8 9"></polyline>
+                    </svg>
+                    Uwagi ogólne do dyspozycyjności na miesiąc {{targetMonthName}} {{targetYear}}
+                </h3>
+                <p>Wpisz tutaj ewentualne dodatkowe uwagi dla planisty grafiku (opcjonalnie).</p>
+                <textarea name="general_note" class="avail-textarea" placeholder="Np. preferowane zmiany, ograniczenia w wybrane dni..." {{#if isLocked}}disabled{{/if}}>{{general_note}}</textarea>
+            </div>
+
+            <!-- Sticky Bottom Action Bar -->
+            <div class="avail-action-bar">
+                <div class="avail-save-info">
+                    {{#if lastUpdated}}
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="20 6 9 17 4 12"></polyline>
+                    </svg>
+                    <span>Ostatnio zapisano w systemie</span>
+                    {{else}}
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <line x1="12" y1="8" x2="12" y2="12"></line>
+                        <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                    </svg>
+                    <span>Dyspozycyjność na ten miesiąc nie została jeszcze zapisana</span>
+                    {{/if}}
+                </div>
+
+                <div>
+                    {{#if isLocked}}
+                    <button type="button" class="avail-save-btn" disabled>
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                        </svg>
+                        Edycja zablokowana (po terminie)
+                    </button>
+                    {{else}}
+                    <button type="submit" id="saveAvailabilityBtn" class="avail-save-btn">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+                            <polyline points="17 21 17 13 7 13 7 21"></polyline>
+                            <polyline points="7 3 7 8 15 8"></polyline>
+                        </svg>
+                        Zapisz dyspozycyjność na {{targetMonthName}}
+                    </button>
+                    {{/if}}
+                </div>
+            </div>
+        </form>
+    </main>
+
+    <!-- Day Detail Slide-in Panel (exact structure of moj-grafik) -->
+    <div class="cal-day-panel-backdrop" id="cal-day-panel-backdrop" role="dialog" aria-modal="true" aria-label="Edycja dyspozycyjności">
+        <div class="cal-day-panel" id="cal-day-panel">
+            <div class="cal-day-panel-header">
+                <div class="cal-day-panel-date">
+                    <span class="cal-day-panel-day-name" id="panel-day-name">Poniedziałek</span>
+                    <span class="cal-day-panel-full-date" id="panel-full-date">2 listopada 2026</span>
+                </div>
+                <button class="cal-day-panel-close" id="cal-day-panel-close" type="button" aria-label="Zamknij panel">&#x2715;</button>
+            </div>
+            <div class="cal-day-panel-body" id="cal-day-panel-body">
+                <!-- Day editor options -->
+                <div class="cal-day-panel-section-title">Twoja dyspozycyjność w tym dniu</div>
+
+                <div class="modal-option-group" style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px;">
+                    <!-- Option: Unspecified / Clear -->
+                    <label class="modal-radio-label">
+                        <input type="radio" name="panelStatus" value="" {{#if isLocked}}disabled{{/if}}>
+                        <div>
+                            <div class="modal-radio-title">○ Brak deklaracji</div>
+                            <div class="modal-radio-desc">Dzień nieokreślony / zresetuj wybór</div>
+                        </div>
+                    </label>
+
+                    <!-- Option: Available full day -->
+                    <label class="modal-radio-label">
+                        <input type="radio" name="panelStatus" value="available" {{#if isLocked}}disabled{{/if}}>
+                        <div>
+                            <div class="modal-radio-title">✓ Dostępny cały dzień</div>
+                            <div class="modal-radio-desc">Dowolne godziny pracy / dowolna zmiana</div>
+                        </div>
+                    </label>
+
+                    <!-- Option: Specific shift -->
+                    {{#if shifts.length}}
+                    <label class="modal-radio-label">
+                        <input type="radio" name="panelStatus" value="shift" {{#if isLocked}}disabled{{/if}}>
+                        <div>
+                            <div class="modal-radio-title">⚙ Konkretna zmiana</div>
+                            <div class="modal-radio-desc">Wybierz zmianę zdefiniowaną w organizacji</div>
+                        </div>
+                    </label>
+                    <div id="panelShiftSelectContainer" class="shift-select-wrapper" style="display: none;">
+                        <select id="panelShiftSelect" class="preset-select" style="width: 100%;" {{#if isLocked}}disabled{{/if}}>
+                            {{#each shifts}}
+                            <option value="{{name}}" data-start="{{start}}" data-end="{{end}}">{{name}} ({{start}}–{{end}})</option>
+                            {{/each}}
+                        </select>
+                    </div>
+                    {{/if}}
+
+                    <!-- Option: Custom hours -->
+                    <label class="modal-radio-label">
+                        <input type="radio" name="panelStatus" value="custom" {{#if isLocked}}disabled{{/if}}>
+                        <div>
+                            <div class="modal-radio-title">⏱ Własny zakres godzin</div>
+                            <div class="modal-radio-desc">Podaj godziny, w których możesz pracować</div>
+                        </div>
+                    </label>
+                    <div id="panelCustomHoursContainer" class="custom-hours-wrapper" style="display: none;">
+                        <div class="custom-hours-inputs">
+                            <div>
+                                <label style="display:block; font-size: 0.75rem; color: var(--text-tertiary); margin-bottom: 4px;">Od</label>
+                                <input type="time" id="panelCustomStart" value="08:00" {{#if isLocked}}disabled{{/if}}>
+                            </div>
+                            <div>
+                                <label style="display:block; font-size: 0.75rem; color: var(--text-tertiary); margin-bottom: 4px;">Do</label>
+                                <input type="time" id="panelCustomEnd" value="16:00" {{#if isLocked}}disabled{{/if}}>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Option: Unavailable -->
+                    <label class="modal-radio-label">
+                        <input type="radio" name="panelStatus" value="unavailable" {{#if isLocked}}disabled{{/if}}>
+                        <div>
+                            <div class="modal-radio-title">✕ Niedostępny (wolne)</div>
+                            <div class="modal-radio-desc">Brak możliwości pracy w tym dniu</div>
+                        </div>
+                    </label>
+                </div>
+
+                <div style="margin-bottom: 24px;">
+                    <label for="panelDayNote" style="display:block; font-size: 0.85rem; font-weight: 600; color: var(--text-secondary); margin-bottom: 6px;">
+                        Notatka do tego dnia (opcjonalnie)
+                    </label>
+                    <input type="text" id="panelDayNote" class="modal-note-input" placeholder="Np. tylko do 15:00, wizyta lekarska..." {{#if isLocked}}disabled{{/if}}>
+                </div>
+
+                {{#unless isLocked}}
+                <div style="display: flex; gap: 10px;">
+                    <button type="button" id="panelApplyBtn" class="modal-btn modal-btn-apply" style="flex: 1; padding: 12px; font-size: 0.95rem;">
+                        Zastosuj dla tego dnia
+                    </button>
+                </div>
+                {{/unless}}
+            </div>
+        </div>
+    </div>
+
+    <!-- Data passing safely from server to client -->
+    <script id="server-days-data" type="application/json">
+        {{{json days}}}
+    </script>
+    <script id="server-shifts-data" type="application/json">
+        {{{json shifts}}}
+    </script>
+
+    <script>
+        (function () {
+            'use strict';
+
+            const isLocked = {{isLocked}};
+            const targetYear = {{targetYear}};
+            const targetMonth = {{targetMonth}}; // 1-12
+            const targetMonthIndex = {{targetMonthIndex}}; // 0-11
+            const targetMonthName = "{{targetMonthName}}";
+
+            const DAYS_FULL = ['Niedziela', 'Poniedziałek', 'Wtorek', 'Środa', 'Czwartek', 'Piątek', 'Sobota'];
+            const MONTHS_PL_GEN = [
+                'stycznia', 'lutego', 'marca', 'kwietnia', 'maja', 'czerwca',
+                'lipca', 'sierpnia', 'września', 'października', 'listopada', 'grudnia'
+            ];
+
+            // Parse server data (NO MOCK/DEFAULT DATA)
+            let serverDays = [];
+            try {
+                const rawDays = document.getElementById('server-days-data').textContent.trim();
+                if (rawDays) serverDays = JSON.parse(rawDays);
+            } catch (e) {
+                console.error("Failed to parse days", e);
+            }
+
+            let shiftsList = [];
+            try {
+                const rawShifts = document.getElementById('server-shifts-data').textContent.trim();
+                if (rawShifts) shiftsList = JSON.parse(rawShifts);
+            } catch (e) {
+                console.error("Failed to parse shifts", e);
+            }
+
+            // Map: dayNumber -> { day, date, status, shift_name, time_start, time_end, note }
+            const dayMap = new Map();
+            serverDays.forEach(d => {
+                dayMap.set(d.day, {
+                    day: d.day,
+                    date: d.date,
+                    status: d.status || '',
+                    shift_name: d.shift_name || '',
+                    time_start: d.time_start || '',
+                    time_end: d.time_end || '',
+                    note: d.note || ''
+                });
+            });
+
+            // State
+            let activeDayNum = null;
+
+            // DOM elements
+            const elBody = document.getElementById('cal-body');
+            const elPanelBackdrop = document.getElementById('cal-day-panel-backdrop');
+            const elPanel = document.getElementById('cal-day-panel');
+            const elPanelClose = document.getElementById('cal-day-panel-close');
+            const elPanelDayName = document.getElementById('panel-day-name');
+            const elPanelFullDate = document.getElementById('panel-full-date');
+            const elPanelShiftSelect = document.getElementById('panelShiftSelect');
+            const elPanelShiftContainer = document.getElementById('panelShiftSelectContainer');
+            const elPanelCustomContainer = document.getElementById('panelCustomHoursContainer');
+            const elPanelCustomStart = document.getElementById('panelCustomStart');
+            const elPanelCustomEnd = document.getElementById('panelCustomEnd');
+            const elPanelDayNote = document.getElementById('panelDayNote');
+            const elPanelApplyBtn = document.getElementById('panelApplyBtn');
+            const statusRadios = document.querySelectorAll('input[name="panelStatus"]');
+
+            // Helpers
+            function pad(n) { return String(n).padStart(2, '0'); }
+
+            // Monday-anchored index: 0=Mon, 1=Tue, ..., 5=Sat, 6=Sun
+            function monIndex(date) {
+                return (date.getDay() + 6) % 7;
+            }
+
+            function isoWeek(date) {
+                const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+                d.setUTCDate(d.getUTCDate() + 4 - (d.getUTCDay() || 7));
+                const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+                return Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
+            }
+
+            function isWeekend(jsDay) {
+                return jsDay === 0 || jsDay === 6; // 0=Sun, 6=Sat
+            }
+
+            // Radio toggle handlers
+            statusRadios.forEach(r => {
+                r.addEventListener('change', () => {
+                    const val = r.value;
+                    if (elPanelShiftContainer) elPanelShiftContainer.style.display = (val === 'shift') ? 'block' : 'none';
+                    if (elPanelCustomContainer) elPanelCustomContainer.style.display = (val === 'custom') ? 'block' : 'none';
+                });
+            });
+
+            function getSelectedRadio() {
+                const checked = document.querySelector('input[name="panelStatus"]:checked');
+                return checked ? checked.value : '';
+            }
+
+            function setSelectedRadio(val) {
+                const target = document.querySelector(`input[name="panelStatus"][value="${val}"]`);
+                if (target) {
+                    target.checked = true;
+                    target.dispatchEvent(new Event('change'));
+                }
+            }
+
+            // Render Calendar Month Grid (Monday to Sunday, exactly like moj-grafik)
+            function renderCalendar() {
+                elBody.innerHTML = '';
+
+                const firstDay = new Date(targetYear, targetMonthIndex, 1);
+                const lastDay = new Date(targetYear, targetMonthIndex + 1, 0);
+                const daysInMonth = lastDay.getDate();
+
+                // startOffset: how many blanks before 1st (Monday = 0, ..., Sunday = 6)
+                const startOffset = monIndex(firstDay);
+
+                // Build cells list
+                const cells = [];
+                // Previous month overflow days
+                for (let i = 0; i < startOffset; i++) {
+                    const d = new Date(targetYear, targetMonthIndex, 1 - (startOffset - i));
+                    cells.push({ date: d, otherMonth: true, dayNum: null });
+                }
+                // Days of target month
+                for (let d = 1; d <= daysInMonth; d++) {
+                    cells.push({ date: new Date(targetYear, targetMonthIndex, d), otherMonth: false, dayNum: d });
+                }
+                // Next month overflow days (fill to complete rows)
+                let nextDay = 1;
+                while (cells.length % 7 !== 0) {
+                    cells.push({ date: new Date(targetYear, targetMonthIndex + 1, nextDay++), otherMonth: true, dayNum: null });
+                }
+
+                const numRows = cells.length / 7;
+                for (let row = 0; row < numRows; row++) {
+                    const rowEl = document.createElement('div');
+                    rowEl.className = 'calendar-row';
+
+                    // Week number
+                    const weekCell = document.createElement('div');
+                    weekCell.className = 'cal-week-num';
+                    weekCell.textContent = isoWeek(cells[row * 7].date);
+                    weekCell.title = `Tydzień ${isoWeek(cells[row * 7].date)}`;
+                    rowEl.appendChild(weekCell);
+
+                    // 7 days: col 0 = Mon, col 5 = Sat, col 6 = Sun
+                    for (let col = 0; col < 7; col++) {
+                        const { date, otherMonth, dayNum } = cells[row * 7 + col];
+                        const jsDay = date.getDay(); // 0 is Sun, 6 is Sat
+                        const cell = document.createElement('div');
+                        cell.className = 'cal-day';
+
+                        if (otherMonth) {
+                            cell.classList.add('cal-day--other-month');
+                            cell.innerHTML = `<div class="cal-day-number">${date.getDate()}</div>`;
+                        } else {
+                            // Target month day
+                            if (isWeekend(jsDay)) {
+                                cell.classList.add('cal-day--weekend');
+                            }
+                            if (activeDayNum === dayNum) {
+                                cell.classList.add('cal-day--selected');
+                            }
+
+                            cell.setAttribute('data-day', dayNum);
+                            cell.setAttribute('role', 'button');
+                            cell.setAttribute('tabindex', '0');
+
+                            const dayData = dayMap.get(dayNum) || {};
+
+                            // Day number
+                            const numEl = document.createElement('div');
+                            numEl.className = 'cal-day-number';
+                            numEl.textContent = dayNum;
+                            cell.appendChild(numEl);
+
+                            // Event chips (ONLY IF USER DECLARED AVAILABILITY - NO DEFAULTS)
+                            const evContainer = document.createElement('div');
+                            evContainer.className = 'cal-events';
+
+                            if (dayData.status === 'available') {
+                                const chip = document.createElement('span');
+                                chip.className = 'cal-event-chip shift-morning';
+                                chip.textContent = 'Dostępny';
+                                evContainer.appendChild(chip);
+                            } else if (dayData.status === 'shift') {
+                                const chip = document.createElement('span');
+                                chip.className = 'cal-event-chip shift-afternoon';
+                                chip.textContent = dayData.time_start
+                                    ? `${dayData.time_start} ${dayData.shift_name}`
+                                    : (dayData.shift_name || 'Zmiana');
+                                evContainer.appendChild(chip);
+                            } else if (dayData.status === 'custom') {
+                                const chip = document.createElement('span');
+                                chip.className = 'cal-event-chip shift-night';
+                                chip.textContent = (dayData.time_start && dayData.time_end)
+                                    ? `${dayData.time_start}–${dayData.time_end}`
+                                    : 'Własne';
+                                evContainer.appendChild(chip);
+                            } else if (dayData.status === 'unavailable') {
+                                const chip = document.createElement('span');
+                                chip.className = 'cal-event-chip shift-off';
+                                chip.textContent = 'Wolne';
+                                evContainer.appendChild(chip);
+                            }
+
+                            if (dayData.note) {
+                                const noteEl = document.createElement('div');
+                                noteEl.style.fontSize = '0.68rem';
+                                noteEl.style.color = 'var(--text-tertiary)';
+                                noteEl.style.marginTop = '2px';
+                                noteEl.style.whiteSpace = 'nowrap';
+                                noteEl.style.overflow = 'hidden';
+                                noteEl.style.textOverflow = 'ellipsis';
+                                noteEl.style.maxWidth = '100%';
+                                noteEl.textContent = `💬 ${dayData.note}`;
+                                evContainer.appendChild(noteEl);
+                            }
+
+                            cell.appendChild(evContainer);
+
+                            // Click to open slide panel
+                            cell.addEventListener('click', () => openDayPanel(dayNum, date));
+                            cell.addEventListener('keydown', (e) => {
+                                if (e.key === 'Enter' || e.key === ' ') {
+                                    e.preventDefault();
+                                    openDayPanel(dayNum, date);
+                                }
+                            });
+                        }
+
+                        rowEl.appendChild(cell);
+                    }
+
+                    elBody.appendChild(rowEl);
+                }
+
+                updateStats();
+            }
+
+            // Update stats
+            function updateStats() {
+                let available = 0;
+                let shiftsCount = 0;
+                let unavailable = 0;
+                let unspecified = 0;
+
+                dayMap.forEach((data) => {
+                    if (data.status === 'available') available++;
+                    else if (data.status === 'shift' || data.status === 'custom') shiftsCount++;
+                    else if (data.status === 'unavailable') unavailable++;
+                    else unspecified++;
+                });
+
+                document.getElementById('statAvailable').textContent = available;
+                document.getElementById('statShifts').textContent = shiftsCount;
+                document.getElementById('statUnavailable').textContent = unavailable;
+                document.getElementById('statUnspecified').textContent = unspecified;
+            }
+
+            // Open slide-in day panel
+            function openDayPanel(dayNum, date) {
+                activeDayNum = dayNum;
+                const dayData = dayMap.get(dayNum) || {};
+
+                elPanelDayName.textContent = DAYS_FULL[date.getDay()];
+                elPanelFullDate.textContent = `${dayNum} ${MONTHS_PL_GEN[date.getMonth()]} ${date.getFullYear()}`;
+
+                setSelectedRadio(dayData.status || '');
+
+                if (dayData.status === 'shift' && elPanelShiftSelect) {
+                    if (dayData.shift_name) elPanelShiftSelect.value = dayData.shift_name;
+                } else if (dayData.status === 'custom') {
+                    if (dayData.time_start) elPanelCustomStart.value = dayData.time_start;
+                    if (dayData.time_end) elPanelCustomEnd.value = dayData.time_end;
+                }
+
+                elPanelDayNote.value = dayData.note || '';
+
+                // Slide in animation (exact classes from calendar.css)
+                elPanelBackdrop.classList.add('open');
+                requestAnimationFrame(() => {
+                    elPanelBackdrop.classList.add('visible');
+                });
+            }
+
+            function closeDayPanel() {
+                elPanelBackdrop.classList.remove('visible');
+                setTimeout(() => {
+                    elPanelBackdrop.classList.remove('open');
+                    activeDayNum = null;
+                }, 280);
+            }
+
+            elPanelClose?.addEventListener('click', closeDayPanel);
+            elPanelBackdrop?.addEventListener('click', (e) => {
+                if (e.target === elPanelBackdrop) closeDayPanel();
+            });
+
+            // Apply day selection
+            elPanelApplyBtn?.addEventListener('click', () => {
+                if (!activeDayNum || isLocked) return;
+
+                const status = getSelectedRadio();
+                const dayData = dayMap.get(activeDayNum);
+                if (!dayData) return;
+
+                dayData.status = status;
+                dayData.note = elPanelDayNote.value.trim();
+
+                if (status === 'shift' && elPanelShiftSelect) {
+                    const opt = elPanelShiftSelect.options[elPanelShiftSelect.selectedIndex];
+                    dayData.shift_name = opt ? opt.value : '';
+                    dayData.time_start = opt ? opt.getAttribute('data-start') || '' : '';
+                    dayData.time_end = opt ? opt.getAttribute('data-end') || '' : '';
+                } else if (status === 'custom') {
+                    dayData.shift_name = '';
+                    dayData.time_start = elPanelCustomStart.value;
+                    dayData.time_end = elPanelCustomEnd.value;
+                } else {
+                    dayData.shift_name = '';
+                    dayData.time_start = '';
+                    dayData.time_end = '';
+                }
+
+                renderCalendar();
+                closeDayPanel();
+            });
+
+            // Quick templates
+            const applyWorkdaysBtn = document.getElementById('applyWorkdaysBtn');
+            const workdaysPresetSelect = document.getElementById('workdaysPresetSelect');
+            const setWeekendsFreeBtn = document.getElementById('setWeekendsFreeBtn');
+            const clearAllBtn = document.getElementById('clearAllBtn');
+
+            applyWorkdaysBtn?.addEventListener('click', () => {
+                if (isLocked) return;
+                const val = workdaysPresetSelect.value;
+                let status = 'available';
+                let shiftName = '';
+                let start = '';
+                let end = '';
+
+                if (val.startsWith('shift:')) {
+                    const parts = val.split(':');
+                    status = 'shift';
+                    shiftName = parts[1] || '';
+                    start = parts[2] || '';
+                    end = parts[3] || '';
+                } else if (val === 'unavailable') {
+                    status = 'unavailable';
+                }
+
+                dayMap.forEach((data) => {
+                    const d = new Date(targetYear, targetMonthIndex, data.day);
+                    if (!isWeekend(d.getDay())) {
+                        data.status = status;
+                        data.shift_name = shiftName;
+                        data.time_start = start;
+                        data.time_end = end;
+                    }
+                });
+
+                renderCalendar();
+                showToast("Zastosowano szablon dla dni roboczych", "success");
+            });
+
+            setWeekendsFreeBtn?.addEventListener('click', () => {
+                if (isLocked) return;
+                dayMap.forEach((data) => {
+                    const d = new Date(targetYear, targetMonthIndex, data.day);
+                    if (isWeekend(d.getDay())) {
+                        data.status = 'unavailable';
+                        data.shift_name = '';
+                        data.time_start = '';
+                        data.time_end = '';
+                    }
+                });
+
+                renderCalendar();
+                showToast("Ustawiono weekendy jako wolne", "success");
+            });
+
+            clearAllBtn?.addEventListener('click', () => {
+                if (isLocked) return;
+                if (confirm("Czy na pewno chcesz zresetować dyspozycyjność dla wszystkich dni?")) {
+                    dayMap.forEach((data) => {
+                        data.status = '';
+                        data.shift_name = '';
+                        data.time_start = '';
+                        data.time_end = '';
+                        data.note = '';
+                    });
+                    renderCalendar();
+                    showToast("Zresetowano deklaracje dla wszystkich dni", "success");
+                }
+            });
+
+            function showToast(msg, type) {
+                const toast = document.getElementById('availToast');
+                const toastMsg = document.getElementById('toastMsg');
+                const toastIcon = document.getElementById('toastIcon');
+
+                toastMsg.textContent = msg;
+                toastIcon.textContent = type === 'success' ? '✓' : '✕';
+                toast.className = `avail-toast ${type}`;
+                toast.style.display = 'flex';
+
+                setTimeout(() => {
+                    toast.style.display = 'none';
+                }, 4000);
+            }
+
+            // Form Submit
+            const form = document.getElementById('availabilityForm');
+            form?.addEventListener('submit', async (e) => {
+                if (isLocked) {
+                    e.preventDefault();
+                    showToast("Edycja jest zablokowana - termin upłynął", "error");
+                    return;
+                }
+
+                const entries = [];
+                dayMap.forEach(d => {
+                    entries.push({
+                        day: d.day,
+                        date: d.date,
+                        status: d.status || '',
+                        shift_name: d.shift_name || '',
+                        time_start: d.time_start || '',
+                        time_end: d.time_end || '',
+                        note: d.note || ''
+                    });
+                });
+
+                document.getElementById('entriesJsonInput').value = JSON.stringify(entries);
+
+                e.preventDefault();
+                const saveBtn = document.getElementById('saveAvailabilityBtn');
+                const originalHtml = saveBtn.innerHTML;
+                saveBtn.disabled = true;
+                saveBtn.innerHTML = `
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="animation: spin 1s linear infinite;">
+                        <circle cx="12" cy="12" r="10" stroke-opacity="0.25"></circle>
+                        <path d="M12 2a10 10 0 0 1 10 10"></path>
+                    </svg>
+                    Zapisywanie...
+                `;
+
+                try {
+                    const generalNote = form.querySelector('textarea[name="general_note"]').value;
+                    const response = await fetch('/dyspozycyjnosc', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            entries: entries,
+                            general_note: generalNote
+                        })
+                    });
+
+                    const resData = await response.json();
+                    if (response.ok && resData.success) {
+                        showToast(resData.message || "Pomyślnie zapisano dyspozycyjność!", "success");
+                    } else {
+                        showToast(resData.error || "Nie udało się zapisać dyspozycyjności.", "error");
+                    }
+                } catch (err) {
+                    console.error("Błąd podczas wysyłania:", err);
+                    form.submit();
+                } finally {
+                    saveBtn.disabled = false;
+                    saveBtn.innerHTML = originalHtml;
+                }
+            });
+
+            // Initial render
+            renderCalendar();
+        })();
+    </script>
+
+    <style>
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+    </style>
+
+    {{> footer}}
+</body>
+
+</html>

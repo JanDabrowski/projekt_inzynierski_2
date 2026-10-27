@@ -116,6 +116,10 @@
     </div>
 </div>
 
+<script id="server-calendar-shifts" type="application/json">
+    {{{json shifts}}}
+</script>
+
 <script>
     (function () {
         'use strict';
@@ -163,45 +167,16 @@
         function pad(n) { return String(n).padStart(2, '0'); }
         function ymd(y, m, d) { return `${y}-${pad(m + 1)}-${pad(d)}`; }
 
-        // Generate some demo shifts around today
-        const SHIFTS = (function () {
-            const data = [];
-            const types = ['morning', 'afternoon', 'night', 'off'];
-            const names = ['Anna K.', 'Marek P.', 'Zofia W.', 'Piotr N.', 'Julia S.'];
-            const hours = { morning: ['06:00', '14:00'], afternoon: ['14:00', '22:00'], night: ['22:00', '06:00'], off: [null, null] };
-            // Fill current month + neighbours
-            for (let dm = -1; dm <= 1; dm++) {
-                const d = new Date(YEAR, MON + dm, 1);
-                const daysInM = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
-                for (let day = 1; day <= daysInM; day++) {
-                    const t = types[Math.floor(Math.random() * types.length)];
-                    if (t === 'off') continue; // skip some days for realism
-                    const emp = names[Math.floor(Math.random() * names.length)];
-                    data.push({
-                        date: ymd(d.getFullYear(), d.getMonth(), day),
-                        type: t,
-                        label: SHIFT_LABEL[t],
-                        start: hours[t][0],
-                        end: hours[t][1],
-                        employee: emp,
-                    });
-                    // Occasionally add a second shift on the same day
-                    if (Math.random() < 0.25) {
-                        const t2 = types[Math.floor(Math.random() * (types.length - 1))];
-                        const emp2 = names[Math.floor(Math.random() * names.length)];
-                        data.push({
-                            date: ymd(d.getFullYear(), d.getMonth(), day),
-                            type: t2,
-                            label: SHIFT_LABEL[t2],
-                            start: hours[t2][0],
-                            end: hours[t2][1],
-                            employee: emp2,
-                        });
-                    }
-                }
-            }
-            return data;
-        })();
+        // Real shifts passed from backend
+        let serverShifts = [];
+        try {
+            const raw = document.getElementById('server-calendar-shifts').textContent.trim();
+            if (raw) serverShifts = JSON.parse(raw);
+        } catch (e) {
+            console.error("Failed to parse server shifts", e);
+        }
+
+        const SHIFTS = Array.isArray(serverShifts) ? serverShifts : [];
 
         /* Build a lookup Map: 'YYYY-MM-DD' -> shift[] */
         function buildShiftMap(shifts) {

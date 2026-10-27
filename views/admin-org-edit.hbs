@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="pl">
+{{> head}}
+
+<body>
+    {{> header}}
+    <main class="main-container crew-main">
+        <div class="crew-header">
+            <div>
+                <h1 class="crew-title">Edycja Organizacji</h1>
+                <p class="crew-subtitle">Zarządzaj ustawieniami organizacji: {{org.name}}</p>
+            </div>
+            <a href="/admin/organizations" class="crew-add-btn" style="background: #64748b;">
+                Wróć
+            </a>
+        </div>
+
+        <div class="settings-card" style="background: #1e293b; padding: 24px; border-radius: 12px; border: 1px solid #334155; max-width: 800px; margin: 0 auto; color: #f8fafc;">
+            <form id="orgForm" action="/admin/org/edit/{{org._id}}" method="POST">
+                
+                <h3 style="margin-bottom: 16px; font-size: 1.25rem;">Podstawowe informacje</h3>
+                <div style="display: flex; gap: 16px; margin-bottom: 24px;">
+                    <div style="flex: 1;">
+                        <label style="display: block; margin-bottom: 8px; font-size: 0.875rem; color: #94a3b8;">Nazwa organizacji</label>
+                        <input type="text" name="name" value="{{org.name}}" required style="width: 100%; padding: 10px; background: #0f172a; border: 1px solid #334155; border-radius: 8px; color: white;">
+                    </div>
+                    <div style="flex: 1;">
+                        <label style="display: block; margin-bottom: 8px; font-size: 0.875rem; color: #94a3b8;">Skrócona nazwa</label>
+                        <input type="text" name="short_name" value="{{org.short_name}}" style="width: 100%; padding: 10px; background: #0f172a; border: 1px solid #334155; border-radius: 8px; color: white;">
+                    </div>
+                </div>
+
+                <h3 style="margin-bottom: 16px; font-size: 1.25rem;">Zapotrzebowanie i czas</h3>
+                <div style="display: flex; gap: 16px; margin-bottom: 24px;">
+                    <div style="flex: 1; display: flex; gap: 8px;">
+                        <div style="flex: 1;">
+                            <label style="display: block; margin-bottom: 8px; font-size: 0.875rem; color: #94a3b8;">Godziny pracy (od)</label>
+                            <input type="time" name="open_hours_start" value="{{org.settings.open_hours.start}}" style="width: 100%; padding: 10px; background: #0f172a; border: 1px solid #334155; border-radius: 8px; color: white;">
+                        </div>
+                        <div style="flex: 1;">
+                            <label style="display: block; margin-bottom: 8px; font-size: 0.875rem; color: #94a3b8;">Godziny pracy (do)</label>
+                            <input type="time" name="open_hours_end" value="{{org.settings.open_hours.end}}" style="width: 100%; padding: 10px; background: #0f172a; border: 1px solid #334155; border-radius: 8px; color: white;">
+                        </div>
+                    </div>
+                    <div style="flex: 1;">
+                        <label style="display: block; margin-bottom: 8px; font-size: 0.875rem; color: #94a3b8;">Dyspozycyjność (do którego dnia miesiąca)</label>
+                        <input type="number" min="1" max="31" name="availability_to_days" value="{{org.settings.availability_to_days}}" required style="width: 100%; padding: 10px; background: #0f172a; border: 1px solid #334155; border-radius: 8px; color: white;">
+                    </div>
+                </div>
+
+                <h3 style="margin-bottom: 16px; font-size: 1.25rem; display: flex; justify-content: space-between; align-items: center;">
+                    Zmiany w ciągu dnia
+                    <button type="button" id="addShiftBtn" style="background: #3b82f6; color: white; border: none; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 0.875rem;">+ Dodaj zmianę</button>
+                </h3>
+                
+                <div id="shiftsContainer" style="display: flex; flex-direction: column; gap: 12px; margin-bottom: 24px;">
+                    <!-- Shifts will be injected here via JS -->
+                </div>
+                
+                <!-- Hidden input to store JSON string of shifts -->
+                <input type="hidden" name="shifts" id="shiftsInput">
+
+                <div style="text-align: right; margin-top: 32px; padding-top: 16px; border-top: 1px solid #334155;">
+                    <button type="submit" style="background: #22c55e; color: white; border: none; padding: 10px 24px; border-radius: 8px; cursor: pointer; font-size: 1rem; font-weight: 500;">
+                        Zapisz ustawienia
+                    </button>
+                </div>
+            </form>
+        </div>
+    </main>
+
+    <!-- Passing the serverside object to client side JS safely -->
+    <script id="server-shifts-data" type="application/json">
+        {{{json org.settings.shifts}}}
+    </script>
+
+    <script>
+        let shifts = [];
+        try {
+            // Check if there is data, otherwise empty array
+            const rawData = document.getElementById('server-shifts-data').textContent.trim();
+            if (rawData) {
+                shifts = JSON.parse(rawData);
+            }
+        } catch (e) {
+            console.error('Error parsing shifts', e);
+        }
+
+        const shiftsContainer = document.getElementById('shiftsContainer');
+
+        function renderShifts() {
+            shiftsContainer.innerHTML = '';
+            if(shifts.length === 0) {
+                shiftsContainer.innerHTML = '<p style="color: #64748b; font-size: 0.875rem;">Brak zdefiniowanych zmian. Dodaj pierwszą.</p>';
+                return;
+            }
+
+            shifts.forEach((shift, index) => {
+                const row = document.createElement('div');
+                row.style = 'display: flex; gap: 12px; background: #0f172a; padding: 12px; border-radius: 8px; border: 1px solid #334155; align-items: center;';
+                row.innerHTML = `
+                    <div style="flex: 2;">
+                        <input type="text" placeholder="Nazwa (np. Poranna)" value="${shift.name || ''}" onchange="updateShift(${index}, 'name', this.value)" style="width: 100%; padding: 8px; background: #1e293b; border: 1px solid #475569; border-radius: 6px; color: white;" required>
+                    </div>
+                    <div style="flex: 1;">
+                        <input type="time" value="${shift.start || ''}" onchange="updateShift(${index}, 'start', this.value)" style="width: 100%; padding: 8px; background: #1e293b; border: 1px solid #475569; border-radius: 6px; color: white;" required>
+                    </div>
+                    <div style="flex: 1;">
+                        <input type="time" value="${shift.end || ''}" onchange="updateShift(${index}, 'end', this.value)" style="width: 100%; padding: 8px; background: #1e293b; border: 1px solid #475569; border-radius: 6px; color: white;" required>
+                    </div>
+                    <div>
+                        <button type="button" onclick="removeShift(${index})" style="background: #ef4444; color: white; border: none; width: 36px; height: 36px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; justify-content: center;">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M3 6h18"></path><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                            </svg>
+                        </button>
+                    </div>
+                `;
+                shiftsContainer.appendChild(row);
+            });
+        }
+
+        window.updateShift = function(index, field, value) {
+            shifts[index][field] = value;
+        };
+
+        window.removeShift = function(index) {
+            shifts.splice(index, 1);
+            renderShifts();
+        };
+
+        document.getElementById('addShiftBtn').addEventListener('click', () => {
+            shifts.push({ name: '', start: '08:00', end: '16:00' });
+            renderShifts();
+        });
+
+        document.getElementById('orgForm').addEventListener('submit', (e) => {
+            document.getElementById('shiftsInput').value = JSON.stringify(shifts);
+        });
+
+        renderShifts();
+    </script>
+    {{> footer}}
+</body>
+</html>

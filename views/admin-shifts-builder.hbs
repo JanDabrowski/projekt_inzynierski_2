@@ -5,6 +5,7 @@
     {{> head}}
     <link rel="stylesheet" href="/styles/admin.css">
     <link rel="stylesheet" href="/styles/admin-crew.css">
+    <script src="/js/scheduleValidator.js"></script>
     <style>
         .builder-header {
             display: flex;
@@ -56,6 +57,27 @@
             box-shadow: 0 6px 18px rgba(99, 102, 241, 0.45);
         }
 
+        .btn-validate-kp {
+            background: #2563eb;
+            color: white;
+            border: none;
+            padding: 10px 18px;
+            border-radius: var(--radius-md);
+            font-weight: 600;
+            font-size: 0.925rem;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: all var(--transition-fast);
+            box-shadow: 0 2px 8px rgba(37, 99, 235, 0.25);
+        }
+
+        .btn-validate-kp:hover {
+            background: #1d4ed8;
+            transform: translateY(-1px);
+        }
+
         .builder-grid {
             display: flex;
             flex-direction: column;
@@ -70,6 +92,7 @@
             padding: 16px 20px;
             box-shadow: var(--card-shadow);
             transition: border-color var(--transition-fast);
+            position: relative;
         }
 
         .day-builder-card.is-weekend {
@@ -79,6 +102,10 @@
 
         [data-theme="dark"] .day-builder-card.is-weekend {
             background: rgba(245, 158, 11, 0.04);
+        }
+
+        .day-builder-card.has-day-error {
+            border-color: rgba(239, 68, 68, 0.5);
         }
 
         .day-builder-top {
@@ -115,6 +142,13 @@
             color: var(--text-primary);
         }
 
+        .day-alerts-container {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
         .shifts-columns {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
@@ -129,6 +163,7 @@
             display: flex;
             flex-direction: column;
             gap: 10px;
+            position: relative;
         }
 
         .shift-slot-header {
@@ -221,7 +256,7 @@
             background: var(--primary-light);
         }
 
-        /* Modal for adding user to shift */
+        /* Modal styling */
         .assign-modal-backdrop {
             position: fixed;
             inset: 0;
@@ -243,9 +278,16 @@
             border: 1px solid var(--border-color);
             border-radius: var(--radius-xl);
             width: 100%;
-            max-width: 520px;
+            max-width: 600px;
             box-shadow: var(--card-shadow-hover);
             overflow: hidden;
+            max-height: 90vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .assign-modal.modal-wide {
+            max-width: 800px;
         }
 
         .user-candidate-row {
@@ -258,6 +300,7 @@
             margin-bottom: 8px;
             cursor: pointer;
             transition: all var(--transition-fast);
+            background: var(--card-bg);
         }
 
         .user-candidate-row:hover {
@@ -265,11 +308,27 @@
             background: var(--primary-light);
         }
 
+        .user-candidate-row.candidate-illegal {
+            border-color: rgba(239, 68, 68, 0.4);
+            background: rgba(239, 68, 68, 0.04);
+            cursor: not-allowed;
+        }
+
+        .user-candidate-row.candidate-illegal:hover {
+            border-color: var(--danger);
+            background: rgba(239, 68, 68, 0.08);
+        }
+
         .avail-tag {
             font-size: 0.75rem;
             font-weight: 600;
             padding: 3px 8px;
             border-radius: 4px;
+            display: inline-block;
+            max-width: 250px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
         }
 
         .avail-tag.preferred {
@@ -286,11 +345,91 @@
             background: rgba(239, 68, 68, 0.15);
             color: var(--danger);
         }
+
+        .avail-tag.warning {
+            background: rgba(245, 158, 11, 0.15);
+            color: #d97706;
+        }
+
+        .avail-tag.info {
+            background: rgba(59, 130, 246, 0.15);
+            color: #2563eb;
+        }
+
+        /* Toast notifications */
+        .builder-toast {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            z-index: 10000;
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            padding: 14px 20px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+            display: none;
+            align-items: center;
+            gap: 12px;
+            max-width: 450px;
+            animation: slideInToast 0.25s ease-out;
+        }
+
+        .builder-toast.show {
+            display: flex;
+        }
+
+        .builder-toast.error {
+            border-color: var(--danger);
+            background: #fef2f2;
+            color: #991b1b;
+        }
+
+        .builder-toast.warning {
+            border-color: #f59e0b;
+            background: #fffbeb;
+            color: #92400e;
+        }
+
+        .builder-toast.success {
+            border-color: var(--success);
+            background: #f0fdf4;
+            color: #166534;
+        }
+
+        @keyframes slideInToast {
+            from { transform: translateY(20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        /* Report tables and cards */
+        .kp-stat-card {
+            padding: 12px 16px;
+            border-radius: var(--radius-md);
+            border: 1px solid var(--border-color);
+            background: var(--bg-secondary);
+            text-align: center;
+        }
+
+        .kp-stat-val {
+            font-size: 1.5rem;
+            font-weight: 700;
+        }
+
+        .kp-stat-lbl {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
     </style>
 </head>
 
 <body>
     {{> header}}
+
+    <!-- Toast Notification -->
+    <div id="builderToast" class="builder-toast">
+        <span id="toastIcon" style="font-size: 1.25rem;">ℹ️</span>
+        <span id="toastMsg" style="font-size: 0.9rem; font-weight: 500;"></span>
+    </div>
 
     <main class="main-container crew-main">
         <div class="builder-header">
@@ -316,6 +455,11 @@
                 <a href="/admin/grafiki" class="crew-add-btn" style="background: #64748b;">
                     Wróć do listy
                 </a>
+                <button type="button" id="openValidationModalBtn" class="btn-validate-kp" title="Sprawdź zgodność z Kodeksem Pracy">
+                    <span>⚖️ Raport zgodności z KP</span>
+                    <span id="badgeErrorCount" style="display: none; background: #ef4444; color: white; border-radius: 999px; padding: 2px 7px; font-size: 0.75rem; font-weight: 700;">0</span>
+                    <span id="badgeWarningCount" style="display: none; background: #f59e0b; color: white; border-radius: 999px; padding: 2px 7px; font-size: 0.75rem; font-weight: 700;">0</span>
+                </button>
                 <button type="button" id="saveDraftBtn" class="crew-add-btn" style="background: var(--bg-tertiary); color: var(--text-primary); border: 1px solid var(--border-color);">
                     💾 Zapisz wersję roboczą
                 </button>
@@ -335,7 +479,7 @@
                     Zaproponuj grafik (automatyczne ułożenie)
                 </button>
                 <span style="font-size: 0.85rem; color: var(--text-secondary);">
-                    Algorytm automatycznie dobierze personel do wpisanego zapotrzebowania na podstawie zgłoszonej dyspozycyjności.
+                    Algorytm uwzględnia ograniczenia prawne Kodeksu Pracy (odpoczynki, wymiar etatu, nieobecności) oraz deklarowaną dyspozycyjność.
                 </span>
             </div>
 
@@ -362,6 +506,9 @@
                             <span style="font-size: 0.7rem; background: rgba(245, 158, 11, 0.2); color: var(--warning-text); font-weight: 700; padding: 2px 6px; border-radius: 4px; margin-left: 6px;">WEEKEND</span>
                             {{/if}}
                         </div>
+                    </div>
+                    <div class="day-alerts-container" id="dayAlerts-{{day}}">
+                        <!-- Alert indicators injected by JS -->
                     </div>
                 </div>
 
@@ -395,15 +542,81 @@
         </div>
     </main>
 
-    <!-- Modal for manually assigning an employee to a day & shift -->
+    <!-- Modal 1: Assigning an employee to a shift -->
     <div id="assignModal" class="assign-modal-backdrop">
         <div class="assign-modal">
             <div class="avail-modal-header">
                 <h3 id="modalAssignTitle">Przypisz pracownika</h3>
                 <button type="button" class="avail-modal-close" onclick="closeAssignModal()">&times;</button>
             </div>
-            <div style="padding: 20px; max-height: 400px; overflow-y: auto;" id="candidatesList">
+            <div style="padding: 12px 20px; font-size: 0.85rem; color: var(--text-secondary); border-bottom: 1px solid var(--border-color); background: var(--bg-secondary);">
+                Kliknij pracownika, aby go przypisać. Pozycje oznaczone na czerwono naruszają przepisy Kodeksu Pracy i są zablokowane.
+            </div>
+            <div style="padding: 16px 20px; max-height: 440px; overflow-y: auto;" id="candidatesList">
                 <!-- User candidates list injected by JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal 2: Critical Legal Violation Alert Modal (KROK 3, 5, 6) -->
+    <div id="errorAlertModal" class="assign-modal-backdrop">
+        <div class="assign-modal" style="max-width: 520px; border-top: 5px solid var(--danger);">
+            <div class="avail-modal-header" style="background: rgba(239, 68, 68, 0.08);">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <span style="font-size: 1.5rem;">⛔</span>
+                    <h3 style="color: var(--danger); margin: 0;">Zablokowano: Naruszenie Kodeksu Pracy</h3>
+                </div>
+                <button type="button" class="avail-modal-close" onclick="closeErrorAlertModal()">&times;</button>
+            </div>
+            <div style="padding: 20px;" id="errorAlertBody">
+                <!-- Injected by JS -->
+            </div>
+            <div style="padding: 14px 20px; background: var(--bg-secondary); border-top: 1px solid var(--border-color); display: flex; justify-content: flex-end;">
+                <button type="button" class="preset-btn" style="background: var(--primary); color: white; padding: 8px 18px; border-radius: 6px; font-weight: 600;" onclick="closeErrorAlertModal()">
+                    Rozumiem
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal 3: Auto-Schedule Report Modal (KROK 4) -->
+    <div id="autoScheduleReportModal" class="assign-modal-backdrop">
+        <div class="assign-modal modal-wide">
+            <div class="avail-modal-header" style="background: rgba(99, 102, 241, 0.08);">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <span style="font-size: 1.5rem;">📊</span>
+                    <h3 style="margin: 0;">Raport automatycznego generowania grafiku</h3>
+                </div>
+                <button type="button" class="avail-modal-close" onclick="closeAutoScheduleReportModal()">&times;</button>
+            </div>
+            <div style="padding: 20px; overflow-y: auto; max-height: 520px;" id="autoScheduleReportContent">
+                <!-- Injected by JS -->
+            </div>
+            <div style="padding: 14px 20px; background: var(--bg-secondary); border-top: 1px solid var(--border-color); display: flex; justify-content: flex-end;">
+                <button type="button" class="preset-btn" style="background: var(--primary); color: white; padding: 8px 18px; border-radius: 6px; font-weight: 600;" onclick="closeAutoScheduleReportModal()">
+                    Zamknij raport
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal 4: Full Schedule KP Compliance Report Modal (KROK 2, 5, 6) -->
+    <div id="validationReportModal" class="assign-modal-backdrop">
+        <div class="assign-modal modal-wide">
+            <div class="avail-modal-header" style="background: rgba(37, 99, 235, 0.08);">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <span style="font-size: 1.5rem;">⚖️</span>
+                    <h3 style="margin: 0;">Raport zgodności grafiku z Kodeksem Pracy</h3>
+                </div>
+                <button type="button" class="avail-modal-close" onclick="closeValidationReportModal()">&times;</button>
+            </div>
+            <div style="padding: 20px; overflow-y: auto; max-height: 540px;" id="validationReportContent">
+                <!-- Injected by JS -->
+            </div>
+            <div style="padding: 14px 20px; background: var(--bg-secondary); border-top: 1px solid var(--border-color); display: flex; justify-content: flex-end;">
+                <button type="button" class="preset-btn" style="background: var(--primary); color: white; padding: 8px 18px; border-radius: 6px; font-weight: 600;" onclick="closeValidationReportModal()">
+                    Zamknij
+                </button>
             </div>
         </div>
     </div>
@@ -465,6 +678,144 @@
                 });
             }
 
+            // Toast helper
+            function showToast(msg, type = 'info') {
+                const toast = document.getElementById('builderToast');
+                const msgEl = document.getElementById('toastMsg');
+                const iconEl = document.getElementById('toastIcon');
+                if (!toast) return;
+
+                toast.className = `builder-toast show ${type}`;
+                msgEl.textContent = msg;
+                iconEl.textContent = (type === 'error') ? '⛔' : (type === 'warning' ? '⚠️' : (type === 'success' ? '✅' : 'ℹ️'));
+
+                setTimeout(() => {
+                    toast.classList.remove('show');
+                }, 4000);
+            }
+
+            // Construct current schedule payload
+            function buildCurrentSchedulePayload() {
+                const schedulePayload = [];
+                document.querySelectorAll('.day-builder-card').forEach(card => {
+                    const day = parseInt(card.dataset.day, 10);
+                    const date = card.dataset.date;
+                    const dayShifts = [];
+
+                    card.querySelectorAll('.shift-slot-box').forEach(slot => {
+                        const shiftName = slot.dataset.shift;
+                        const start = slot.dataset.start;
+                        const end = slot.dataset.end;
+                        const demandInput = slot.querySelector('.day-shift-demand');
+                        const demandVal = parseInt(demandInput ? demandInput.value : 0, 10) || 0;
+
+                        const key = `${day}_${shiftName}`;
+                        const assignedList = assignedMap.get(key) || [];
+
+                        dayShifts.push({
+                            shift_name: shiftName,
+                            start: start,
+                            end: end,
+                            demand: demandVal,
+                            assigned: assignedList
+                        });
+                    });
+
+                    schedulePayload.push({
+                        day: day,
+                        date: date,
+                        shifts: dayShifts
+                    });
+                });
+                return schedulePayload;
+            }
+
+            // Validation Status update
+            function updateValidationStatus() {
+                if (!window.ScheduleValidator) return;
+                const schedulePayload = buildCurrentSchedulePayload();
+                const res = window.ScheduleValidator.validateSchedule({
+                    month: month,
+                    year: year,
+                    schedule: schedulePayload,
+                    employees: employees
+                });
+
+                // Update toolbar buttons & badges
+                const errBadge = document.getElementById('badgeErrorCount');
+                const warnBadge = document.getElementById('badgeWarningCount');
+
+                if (errBadge) {
+                    if (res.errors.length > 0) {
+                        errBadge.textContent = `${res.errors.length} błędy`;
+                        errBadge.style.display = 'inline-block';
+                    } else {
+                        errBadge.style.display = 'none';
+                    }
+                }
+
+                if (warnBadge) {
+                    if (res.warnings.length > 0) {
+                        warnBadge.textContent = `${res.warnings.length} ostrzeżeń`;
+                        warnBadge.style.display = 'inline-block';
+                    } else {
+                        warnBadge.style.display = 'none';
+                    }
+                }
+
+                // Update day cards alerts
+                const dayErrorsMap = new Map();
+                const dayWarningsMap = new Map();
+
+                res.errors.forEach(e => {
+                    if (e.day) {
+                        if (!dayErrorsMap.has(e.day)) dayErrorsMap.set(e.day, []);
+                        dayErrorsMap.get(e.day).push(e);
+                    }
+                });
+
+                res.warnings.forEach(w => {
+                    if (w.day) {
+                        if (!dayWarningsMap.has(w.day)) dayWarningsMap.set(w.day, []);
+                        dayWarningsMap.get(w.day).push(w);
+                    }
+                });
+
+                document.querySelectorAll('.day-builder-card').forEach(card => {
+                    const day = parseInt(card.dataset.day, 10);
+                    const alertsContainer = document.getElementById(`dayAlerts-${day}`);
+                    if (!alertsContainer) return;
+                    alertsContainer.innerHTML = '';
+
+                    const dErrors = dayErrorsMap.get(day) || [];
+                    const dWarnings = dayWarningsMap.get(day) || [];
+
+                    if (dErrors.length > 0) {
+                        card.classList.add('has-day-error');
+                        const pill = document.createElement('span');
+                        pill.className = 'avail-tag off';
+                        pill.style.cursor = 'pointer';
+                        pill.title = dErrors.map(e => e.message).join('\n');
+                        pill.textContent = `⛔ ${dErrors.length} błąd`;
+                        pill.onclick = () => showErrorAlert(dErrors[0].message, dErrors);
+                        alertsContainer.appendChild(pill);
+                    } else {
+                        card.classList.remove('has-day-error');
+                    }
+
+                    if (dWarnings.length > 0) {
+                        const pill = document.createElement('span');
+                        pill.className = 'avail-tag warning';
+                        pill.style.cursor = 'pointer';
+                        pill.title = dWarnings.map(w => w.message).join('\n');
+                        pill.textContent = `⚠️ ${dWarnings.length} uwag`;
+                        alertsContainer.appendChild(pill);
+                    }
+                });
+
+                return res;
+            }
+
             // Render all assigned lists
             function renderAllAssigned() {
                 document.querySelectorAll('.day-builder-card').forEach(card => {
@@ -489,6 +840,8 @@
                         });
                     });
                 });
+
+                updateValidationStatus();
             }
 
             window.removeAssigned = function(day, shiftName, index) {
@@ -501,15 +854,16 @@
 
             // Quick Demand set
             document.getElementById('applyQuickDemandBtn')?.addEventListener('click', () => {
-                const val = parseInt(document.getElementById('quickDemandCount').value) || 0;
+                const val = parseInt(document.getElementById('quickDemandCount').value, 10) || 0;
                 document.querySelectorAll('.day-shift-demand').forEach(input => {
                     input.value = val;
                 });
             });
 
-            // Modal for assigning
+            // Modal for assigning employee with real-time legal validation
             let modalDay = null;
             let modalShift = null;
+
             window.openAssignModal = function(day, shiftName) {
                 modalDay = day;
                 modalShift = shiftName;
@@ -519,12 +873,34 @@
 
                 const key = `${day}_${shiftName}`;
                 const currentAssigned = assignedMap.get(key) || [];
+                const currentSchedule = buildCurrentSchedulePayload();
+
+                // Find slot details
+                const card = document.querySelector(`.day-builder-card[data-day="${day}"]`);
+                const slot = card ? card.querySelector(`.shift-slot-box[data-shift="${shiftName}"]`) : null;
+                const shiftObj = {
+                    name: shiftName,
+                    shift_name: shiftName,
+                    start: slot ? slot.dataset.start : '08:00',
+                    end: slot ? slot.dataset.end : '16:00'
+                };
 
                 employees.forEach(emp => {
                     const isAlreadyOnThisShift = currentAssigned.some(a => String(a.user_id) === String(emp._id));
                     if (isAlreadyOnThisShift) return;
 
-                    // Check user availability for this day
+                    // Walidacja przypisania dla tego kandydata przez ScheduleValidator
+                    const valRes = window.ScheduleValidator.validateShiftAssignment({
+                        month: month,
+                        year: year,
+                        schedule: currentSchedule,
+                        employees: employees,
+                        day: day,
+                        shift: shiftObj,
+                        userId: emp._id
+                    });
+
+                    // Availability info
                     let availStatus = 'Brak deklaracji';
                     let tagClass = 'available';
                     let note = '';
@@ -544,30 +920,92 @@
                         } else if (dInfo.status === 'unavailable') {
                             availStatus = `Zadeklarował wolne! ${note}`;
                             tagClass = 'off';
-                        } else {
-                            availStatus = 'Brak deklaracji';
                         }
                     }
 
+                    const isIllegal = !valRes.canAssign;
+                    const primaryError = isIllegal ? valRes.errors[0].message : null;
+                    const primaryWarning = (valRes.warnings.length > 0) ? valRes.warnings[0].message : null;
+
                     const row = document.createElement('div');
-                    row.className = 'user-candidate-row';
+                    row.className = `user-candidate-row ${isIllegal ? 'candidate-illegal' : ''}`;
+
+                    let badgeHtml = '';
+                    if (isIllegal) {
+                        badgeHtml = `<span class="avail-tag off" title="${primaryError}">⛔ ${primaryError}</span>`;
+                    } else {
+                        badgeHtml = `<span class="avail-tag ${tagClass}">${availStatus}</span>`;
+                        if (primaryWarning) {
+                            badgeHtml += ` <span class="avail-tag warning" title="${primaryWarning}">⚠️ ${primaryWarning}</span>`;
+                        }
+                    }
+
                     row.innerHTML = `
                         <div>
                             <strong>${emp.name}</strong>
-                            <div style="font-size: 0.8rem; color: var(--text-tertiary);">${emp.email}</div>
+                            <div style="font-size: 0.8rem; color: var(--text-tertiary);">${emp.email} (etat: ${emp.fte || emp.meta?.fte || 1.0})</div>
                         </div>
-                        <div style="display: flex; align-items: center; gap: 8px;">
-                            <span class="avail-tag ${tagClass}">${availStatus}</span>
-                            <button type="button" class="preset-btn" style="padding: 4px 10px; font-size: 0.8rem; background: var(--primary); color: white; border: none; border-radius: 4px;">Dodaj</button>
+                        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end;">
+                            ${badgeHtml}
+                            <button type="button" class="preset-btn" style="padding: 4px 10px; font-size: 0.8rem; background: ${isIllegal ? '#ef4444' : 'var(--primary)'}; color: white; border: none; border-radius: 4px;">
+                                ${isIllegal ? 'Zablokowane' : 'Dodaj'}
+                            </button>
                         </div>
                     `;
 
-                    row.addEventListener('click', () => {
+                    row.addEventListener('click', async () => {
+                        // 1. Sprawdzenie walidatorem lokalnym
+                        const checkAgain = window.ScheduleValidator.validateShiftAssignment({
+                            month: month,
+                            year: year,
+                            schedule: buildCurrentSchedulePayload(),
+                            employees: employees,
+                            day: day,
+                            shift: shiftObj,
+                            userId: emp._id
+                        });
+
+                        if (!checkAgain.canAssign) {
+                            showErrorAlert(checkAgain.errors[0].message, checkAgain.errors);
+                            return;
+                        }
+
+                        // 2. Walidacja po stronie serwera (by nie można było jej obejść)
+                        try {
+                            const srvRes = await fetch('/admin/grafiki/waliduj-zmiane', {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({
+                                    month: month,
+                                    year: year,
+                                    schedule: buildCurrentSchedulePayload(),
+                                    day: day,
+                                    shift: shiftObj,
+                                    userId: emp._id,
+                                    organization: organization
+                                })
+                            });
+                            const srvData = await srvRes.json();
+                            if (!srvData.canAssign) {
+                                showErrorAlert(srvData.errors[0].message, srvData.errors);
+                                return;
+                            }
+                        } catch(e) {
+                            console.warn("Błąd sprawdzania serwerowego:", e);
+                        }
+
+                        // Brak błędów krytycznych - pozwól przypisać zmianę
                         const list = assignedMap.get(key) || [];
                         list.push({ user_id: emp._id, name: emp.name });
                         assignedMap.set(key, list);
                         renderAllAssigned();
                         closeAssignModal();
+
+                        if (checkAgain.warnings.length > 0) {
+                            showToast(`Przypisano z uwagą: ${checkAgain.warnings[0].message}`, 'warning');
+                        } else {
+                            showToast(`Przypisano pracownika: ${emp.name}`, 'success');
+                        }
                     });
 
                     candidatesContainer.appendChild(row);
@@ -580,123 +1018,349 @@
                 document.getElementById('assignModal').classList.remove('open');
             };
 
-            // Magic Auto-Scheduler ("Zaproponuj grafik")
-            document.getElementById('autoScheduleBtn')?.addEventListener('click', () => {
-                if (!confirm("Czy chcesz, aby system automatycznie ułożył propozycję grafiku na podstawie zapotrzebowania i dyspozycyjności pracowników?")) {
+            // Error alert modal helpers
+            window.showErrorAlert = function(titleMsg, errorsList) {
+                const bodyEl = document.getElementById('errorAlertBody');
+                if (!bodyEl) return;
+
+                let listHtml = '';
+                if (Array.isArray(errorsList) && errorsList.length > 0) {
+                    listHtml = `<ul style="margin: 12px 0 0 16px; padding: 0; color: #991b1b; font-size: 0.9rem;">
+                        ${errorsList.map(e => `<li style="margin-bottom: 6px;"><strong>${e.code || 'BŁĄD'}:</strong> ${e.message}</li>`).join('')}
+                    </ul>`;
+                }
+
+                bodyEl.innerHTML = `
+                    <div style="font-size: 1rem; color: var(--text-primary); margin-bottom: 8px;">
+                        <strong>Operacja została zablokowana zgodnie z przepisami Kodeksu Pracy:</strong>
+                    </div>
+                    <div style="padding: 12px; background: rgba(239, 68, 68, 0.08); border: 1px solid rgba(239, 68, 68, 0.25); border-radius: 6px;">
+                        <p style="margin: 0; font-weight: 600; color: #b91c1c;">${titleMsg}</p>
+                        ${listHtml}
+                    </div>
+                    <p style="font-size: 0.85rem; color: var(--text-secondary); margin-top: 12px; margin-bottom: 0;">
+                        Zabezpieczenia prawne w systemie nie pozwalają na naruszenie przepisów prawa pracy (m.in. wymogu odpoczynku dobowego 11h, tygodniowego 35h, maksymalnego wymiaru czasu pracy ani zatwierdzonych nieobecności).
+                    </p>
+                `;
+
+                document.getElementById('errorAlertModal').classList.add('open');
+            };
+
+            window.closeErrorAlertModal = function() {
+                document.getElementById('errorAlertModal').classList.remove('open');
+            };
+
+            // Auto-schedule report modal helpers
+            window.openAutoScheduleReportModal = function(reportData) {
+                const contentEl = document.getElementById('autoScheduleReportContent');
+                if (!contentEl) return;
+
+                const { unassignedShifts, disqualifiedReasons, totalDemand, assignedTotal } = reportData;
+
+                let unassignedHtml = '';
+                if (unassignedShifts.length > 0) {
+                    unassignedHtml = `
+                        <div style="margin-bottom: 20px;">
+                            <h4 style="color: var(--danger); margin-bottom: 8px;">⚠️ Nieobsadzone zmiany (${unassignedShifts.length}):</h4>
+                            <table class="crew-table" style="font-size: 0.85rem;">
+                                <thead>
+                                    <tr>
+                                        <th>Dzień / Data</th>
+                                        <th>Zmiana</th>
+                                        <th>Wymagane</th>
+                                        <th>Obsadzone</th>
+                                        <th>Brakujące osoby</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    ${unassignedShifts.map(u => `
+                                        <tr>
+                                            <td><strong>Dzień ${u.day}</strong> (${u.date})</td>
+                                            <td>${u.shiftName}</td>
+                                            <td>${u.required}</td>
+                                            <td>${u.assigned}</td>
+                                            <td style="color: var(--danger); font-weight: 700;">${u.missing}</td>
+                                        </tr>
+                                    `).join('')}
+                                </tbody>
+                            </table>
+                        </div>
+                    `;
+                } else {
+                    unassignedHtml = `<div style="padding: 12px; background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.3); border-radius: 6px; margin-bottom: 20px; color: #166534; font-weight: 600;">
+                        ✓ Wszystkie zaplanowane zmiany zostały w 100% obsadzone zgodnie z prawem!
+                    </div>`;
+                }
+
+                let conflictsHtml = '';
+                if (disqualifiedReasons.length > 0) {
+                    conflictsHtml = `
+                        <div>
+                            <h4 style="margin-bottom: 8px;">Pracownicy, których dotyczyły konflikty i powody niemożności przydzielenia zmian:</h4>
+                            <div style="max-height: 260px; overflow-y: auto; border: 1px solid var(--border-color); border-radius: 6px; padding: 10px; background: var(--bg-secondary);">
+                                <ul style="margin: 0; padding-left: 20px; font-size: 0.85rem;">
+                                    ${disqualifiedReasons.slice(0, 50).map(c => `
+                                        <li style="margin-bottom: 6px;">
+                                            <strong>Dzień ${c.day} (${c.shiftName}):</strong> ${c.employeeName} — <span style="color: #b91c1c;">${c.reason}</span>
+                                        </li>
+                                    `).join('')}
+                                    ${disqualifiedReasons.length > 50 ? `<li><em>...i ${disqualifiedReasons.length - 50} pozostałych konfliktów</em></li>` : ''}
+                                </ul>
+                            </div>
+                        </div>
+                    `;
+                }
+
+                contentEl.innerHTML = `
+                    <div style="margin-bottom: 16px;">
+                        <p style="margin: 0 0 8px 0; font-size: 0.95rem;">
+                            Algorytm automatycznego generowania grafiku zakończył pracę z zachowaniem wszystkich ograniczeń prawnych Kodeksu Pracy.
+                        </p>
+                        <p style="margin: 0; font-size: 0.85rem; color: var(--text-secondary);">
+                            Zgodnie z zasadami prawa pracy ograniczenia prawne są bezwzględne — system nie przydziela zmian naruszających odpoczynki, wymiar czasu pracy ani w czasie urlopów, aby za wszelką cenę sztucznie nie uzupełniać grafiku.
+                        </p>
+                    </div>
+                    ${unassignedHtml}
+                    ${conflictsHtml}
+                `;
+
+                document.getElementById('autoScheduleReportModal').classList.add('open');
+            };
+
+            window.closeAutoScheduleReportModal = function() {
+                document.getElementById('autoScheduleReportModal').classList.remove('open');
+            };
+
+            // Full validation report modal
+            window.openValidationReportModal = function() {
+                const contentEl = document.getElementById('validationReportContent');
+                if (!contentEl) return;
+
+                const res = updateValidationStatus();
+                if (!res) return;
+
+                let statsGrid = `
+                    <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 20px;">
+                        <div class="kp-stat-card" style="border-color: ${res.errors.length > 0 ? 'var(--danger)' : 'var(--border-color)'};">
+                            <div class="kp-stat-val" style="color: ${res.errors.length > 0 ? 'var(--danger)' : 'var(--success)'};">${res.errors.length}</div>
+                            <div class="kp-stat-lbl">Błędy krytyczne (blokujące)</div>
+                        </div>
+                        <div class="kp-stat-card">
+                            <div class="kp-stat-val" style="color: #f59e0b;">${res.warnings.length}</div>
+                            <div class="kp-stat-lbl">Ostrzeżenia (do weryfikacji)</div>
+                        </div>
+                        <div class="kp-stat-card">
+                            <div class="kp-stat-val" style="color: #2563eb;">${res.infos.length}</div>
+                            <div class="kp-stat-lbl">Informacje prawne</div>
+                        </div>
+                    </div>
+                `;
+
+                let errorsSection = '';
+                if (res.errors.length > 0) {
+                    errorsSection = `
+                        <div style="margin-bottom: 20px;">
+                            <h4 style="color: var(--danger); margin-bottom: 8px;">⛔ Błędy krytyczne naruszające Kodeks Pracy (${res.errors.length}):</h4>
+                            <div style="border: 1px solid rgba(239, 68, 68, 0.3); border-radius: 6px; background: rgba(239, 68, 68, 0.04); padding: 12px;">
+                                <ul style="margin: 0; padding-left: 20px; font-size: 0.875rem;">
+                                    ${res.errors.map(e => `
+                                        <li style="margin-bottom: 6px;">
+                                            <strong>${e.employeeName}</strong> ${e.date ? `(${e.date})` : ''}: ${e.message}
+                                        </li>
+                                    `).join('')}
+                                </ul>
+                            </div>
+                        </div>
+                    `;
+                }
+
+                let warningsSection = '';
+                if (res.warnings.length > 0) {
+                    warningsSection = `
+                        <div style="margin-bottom: 20px;">
+                            <h4 style="color: #d97706; margin-bottom: 8px;">⚠️ Ostrzeżenia prawne (${res.warnings.length}):</h4>
+                            <div style="border: 1px solid rgba(245, 158, 11, 0.3); border-radius: 6px; background: rgba(245, 158, 11, 0.04); padding: 12px; max-height: 200px; overflow-y: auto;">
+                                <ul style="margin: 0; padding-left: 20px; font-size: 0.875rem;">
+                                    ${res.warnings.map(w => `
+                                        <li style="margin-bottom: 6px;">
+                                            <strong>${w.employeeName}</strong> ${w.date ? `(${w.date})` : ''}: ${w.message}
+                                        </li>
+                                    `).join('')}
+                                </ul>
+                            </div>
+                        </div>
+                    `;
+                }
+
+                let employeeSummarySection = `
+                    <div>
+                        <h4 style="margin-bottom: 8px;">Wymiar czasu pracy pracowników w miesiącu:</h4>
+                        <table class="crew-table" style="font-size: 0.85rem;">
+                            <thead>
+                                <tr>
+                                    <th>Pracownik</th>
+                                    <th>Wymiar etatu</th>
+                                    <th>Norma miesięczna</th>
+                                    <th>Zaplanowane godziny</th>
+                                    <th>Dni pracy</th>
+                                    <th>Godziny nocne</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${Object.values(res.employeeResults).map(empRes => {
+                                    const isOver = empRes.totalPlannedHours > empRes.monthlyNorm.totalHours;
+                                    return `
+                                        <tr>
+                                            <td><strong>${empRes.employeeName}</strong></td>
+                                            <td>${empRes.fte}</td>
+                                            <td>${empRes.monthlyNorm.totalHours} h</td>
+                                            <td style="font-weight: 700; color: ${isOver ? 'var(--danger)' : 'var(--text-primary)'};">${empRes.totalPlannedHours} h</td>
+                                            <td>${empRes.workingDaysCount} / ${empRes.monthlyNorm.maxWorkingDays} dni</td>
+                                            <td>${empRes.totalNightHours} h</td>
+                                            <td>
+                                                ${empRes.isValid 
+                                                    ? '<span style="color: var(--success); font-weight: 700;">✓ Poprawny</span>' 
+                                                    : '<span style="color: var(--danger); font-weight: 700;">⛔ Błędy</span>'}
+                                            </td>
+                                        </tr>
+                                    `;
+                                }).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                `;
+
+                contentEl.innerHTML = statsGrid + errorsSection + warningsSection + employeeSummarySection;
+                document.getElementById('validationReportModal').classList.add('open');
+            };
+
+            window.closeValidationReportModal = function() {
+                document.getElementById('validationReportModal').classList.remove('open');
+            };
+
+            document.getElementById('openValidationModalBtn')?.addEventListener('click', openValidationReportModal);
+
+            // KROK 4: Zabezpiecz automatyczne generowanie grafiku po stronie serwera
+            document.getElementById('autoScheduleBtn')?.addEventListener('click', async () => {
+                if (!confirm("Czy chcesz, aby serwer automatycznie ułożył propozycję grafiku zgodnie z Kodeksem Pracy i dyspozycyjnością pracowników?")) {
                     return;
                 }
 
-                // Track total shifts per employee for fair distribution
-                const workCount = {};
-                employees.forEach(e => { workCount[e._id] = 0; });
-
-                assignedMap.clear();
-
-                const dayCards = document.querySelectorAll('.day-builder-card');
-                dayCards.forEach(card => {
-                    const day = parseInt(card.dataset.day);
-                    const dayAssignedUsers = new Set();
-
-                    card.querySelectorAll('.shift-slot-box').forEach(slot => {
-                        const shiftName = slot.dataset.shift;
-                        const demandInput = slot.querySelector('.day-shift-demand');
-                        const demandCount = parseInt(demandInput ? demandInput.value : 0) || 0;
-
-                        if (demandCount <= 0) return;
-
-                        // Filter candidates who are not unavailable and not already working on this day
-                        const candidates = employees.map(emp => {
-                            let score = 0;
-                            let isOff = false;
-
-                            if (emp.avail && emp.avail.days && emp.avail.days[day]) {
-                                const dInfo = emp.avail.days[day];
-                                if (dInfo.status === 'shift' && dInfo.shift_name === shiftName) {
-                                    score = 100; // top priority
-                                } else if (dInfo.status === 'available') {
-                                    score = 80;
-                                } else if (dInfo.status === 'custom') {
-                                    score = 60;
-                                } else if (dInfo.status === 'unavailable') {
-                                    isOff = true; // explicitly requested off
-                                }
-                            } else {
-                                score = 20; // no declaration, can still work if needed
-                            }
-
-                            return {
-                                emp,
-                                score,
-                                isOff,
-                                totalWork: workCount[emp._id] || 0
-                            };
-                        }).filter(c => !c.isOff && !dayAssignedUsers.has(String(c.emp._id)));
-
-                        // Sort by score DESC, then totalWork ASC (fair workload balancing)
-                        candidates.sort((a, b) => {
-                            if (b.score !== a.score) return b.score - a.score;
-                            return a.totalWork - b.totalWork;
-                        });
-
-                        const selected = candidates.slice(0, demandCount);
-                        const key = `${day}_${shiftName}`;
-                        const list = [];
-
-                        selected.forEach(c => {
-                            list.push({ user_id: c.emp._id, name: c.emp.name });
-                            dayAssignedUsers.add(String(c.emp._id));
-                            workCount[c.emp._id] = (workCount[c.emp._id] || 0) + 1;
-                        });
-
-                        assignedMap.set(key, list);
-                    });
-                });
-
-                renderAllAssigned();
-                alert("Harmonogram został automatycznie zaproponowany! Możesz teraz ręcznie nanieść poprawki przed zapisem lub publikacją.");
-            });
-
-            // Save / Publish
-            async function saveSchedule(targetStatus) {
-                const schedulePayload = [];
+                // Pobranie aktualnego zapotrzebowania z pól formularza
                 const demandPayload = [];
-
                 document.querySelectorAll('.day-builder-card').forEach(card => {
-                    const day = parseInt(card.dataset.day);
-                    const date = card.dataset.date;
-                    const dayShifts = [];
-
+                    const day = parseInt(card.dataset.day, 10);
                     card.querySelectorAll('.shift-slot-box').forEach(slot => {
                         const shiftName = slot.dataset.shift;
-                        const start = slot.dataset.start;
-                        const end = slot.dataset.end;
                         const demandInput = slot.querySelector('.day-shift-demand');
-                        const demandVal = parseInt(demandInput ? demandInput.value : 0) || 0;
-
-                        const key = `${day}_${shiftName}`;
-                        const assignedList = assignedMap.get(key) || [];
-
-                        dayShifts.push({
-                            shift_name: shiftName,
-                            start: start,
-                            end: end,
-                            demand: demandVal,
-                            assigned: assignedList
-                        });
-
+                        const demandVal = parseInt(demandInput ? demandInput.value : 0, 10) || 0;
                         demandPayload.push({
                             day: day,
                             shift_name: shiftName,
                             count: demandVal
                         });
                     });
+                });
 
-                    schedulePayload.push({
-                        day: day,
-                        date: date,
-                        shifts: dayShifts
+                showToast('Generowanie grafiku przez walidator serwerowy...', 'info');
+
+                try {
+                    // Wywołanie generatora i walidatora bezpośrednio na serwerze (brak możliwości obejścia)
+                    const res = await fetch('/admin/grafiki/generuj', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            month: month,
+                            year: year,
+                            organization: organization,
+                            demand: demandPayload
+                        })
+                    });
+
+                    const data = await res.json();
+                    if (!data.success) {
+                        alert("Błąd generatora serwerowego: " + (data.error || 'Nieznany błąd serwera.'));
+                        return;
+                    }
+
+                    assignedMap.clear();
+
+                    // Wypełnienie przypisań na podstawie odpowiedzi z serwera
+                    if (Array.isArray(data.schedule)) {
+                        data.schedule.forEach(dayItem => {
+                            if (Array.isArray(dayItem.shifts)) {
+                                dayItem.shifts.forEach(s => {
+                                    const key = `${dayItem.day}_${s.shift_name}`;
+                                    assignedMap.set(key, s.assigned || []);
+                                });
+                            }
+                        });
+                    }
+
+                    renderAllAssigned();
+
+                    // Wyświetlenie raportu z generowania serwerowego
+                    openAutoScheduleReportModal({
+                        unassignedShifts: data.unassignedShifts || [],
+                        disqualifiedReasons: data.disqualifiedReasons || [],
+                        totalDemand: data.totalDemand || 0,
+                        assignedTotal: data.assignedTotal || 0
+                    });
+
+                    if ((data.unassignedShifts || []).length === 0) {
+                        showToast('Grafik został w 100% wygenerowany przez serwer!', 'success');
+                    } else {
+                        showToast(`Grafik wygenerowany: ${data.unassignedShifts.length} nieobsadzonych zmian ze względów prawnych`, 'warning');
+                    }
+                } catch (e) {
+                    console.error("Błąd podczas wywołania generatora na serwerze:", e);
+                    showToast('Wystąpił błąd podczas komunikacji z serwerem.', 'error');
+                }
+            });
+
+            // KROK 5: Zabezpiecz zapisywanie grafiku
+            async function saveSchedule(targetStatus) {
+                const schedulePayload = buildCurrentSchedulePayload();
+                const demandPayload = [];
+
+                document.querySelectorAll('.day-builder-card').forEach(card => {
+                    const day = parseInt(card.dataset.day, 10);
+                    card.querySelectorAll('.shift-slot-box').forEach(slot => {
+                        const shiftName = slot.dataset.shift;
+                        const demandInput = slot.querySelector('.day-shift-demand');
+                        const demandVal = parseInt(demandInput ? demandInput.value : 0, 10) || 0;
+                        demandPayload.push({
+                            day: day,
+                            shift_name: shiftName,
+                            count: demandVal
+                        });
                     });
                 });
+
+                // Walidacja pełnego grafiku na frontendzie przed wysłaniem
+                const valRes = window.ScheduleValidator.validateSchedule({
+                    month: month,
+                    year: year,
+                    schedule: schedulePayload,
+                    employees: employees
+                });
+
+                if (valRes.hasErrors) {
+                    showErrorAlert(
+                        targetStatus === 'published' 
+                            ? "Nie można opublikować grafiku pracownikom, ponieważ zawiera naruszenia przepisów Kodeksu Pracy."
+                            : "Grafik zawiera krytyczne błędy prawne uniemożliwiające zapis.",
+                        valRes.errors
+                    );
+                    return;
+                }
+
+                if (valRes.hasWarnings && targetStatus === 'published') {
+                    if (!confirm(`Grafik zawiera ${valRes.warnings.length} ostrzeżeń prawnych (np. praca w niedzielę lub święto wymagająca innego dnia wolnego). Czy na pewno chcesz kontynuować publikację?`)) {
+                        return;
+                    }
+                }
 
                 try {
                     const res = await fetch('/admin/grafiki/zapisz', {
@@ -709,7 +1373,8 @@
                             year: year,
                             status: targetStatus,
                             demand: demandPayload,
-                            schedule: schedulePayload
+                            schedule: schedulePayload,
+                            lastUpdatedAt: existingSchedule ? existingSchedule.updated_at : null
                         })
                     });
 
@@ -718,7 +1383,11 @@
                         alert(data.message);
                         window.location.href = '/admin/grafiki';
                     } else {
-                        alert("Błąd: " + (data.error || 'Nie udało się zapisać grafiku.'));
+                        if (data.errors && data.errors.length > 0) {
+                            showErrorAlert(data.error || "Wystąpiły błędy prawne podczas zapisu.", data.errors);
+                        } else {
+                            alert("Błąd: " + (data.error || 'Nie udało się zapisać grafiku.'));
+                        }
                     }
                 } catch(e) {
                     console.error("Save error:", e);

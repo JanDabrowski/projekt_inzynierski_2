@@ -43,6 +43,15 @@ const User = mongoose.model(
             agreement_status: String,
             agreement_type: String,
             agreement_file: String,
+            fte: { type: Number, default: 1 },
+            absences: [{
+                date: String,
+                start_date: String,
+                end_date: String,
+                type: String,
+                status: { type: String, default: 'approved' },
+                note: String
+            }]
         }
     }),
     'User',

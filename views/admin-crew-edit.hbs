@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="pl">
+
+<head>
+    {{> head}}
+    <link rel="stylesheet" href="/styles/admin.css">
+    <link rel="stylesheet" href="/styles/admin-crew.css">
+    <style>
+        .edit-form-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-xl);
+            padding: 28px;
+            max-width: 900px;
+            margin: 0 auto 40px auto;
+            box-shadow: var(--card-shadow);
+        }
+
+        .form-section {
+            margin-bottom: 28px;
+            padding-bottom: 24px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .form-section:last-of-type {
+            border-bottom: none;
+            margin-bottom: 16px;
+            padding-bottom: 0;
+        }
+
+        .form-section-title {
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .form-grid-2 {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 16px;
+        }
+
+        .form-grid-3 {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            margin-bottom: 12px;
+        }
+
+        .form-group label {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+        }
+
+        .form-control {
+            padding: 10px 14px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            color: var(--text-primary);
+            font-size: 0.95rem;
+            transition: all var(--transition-fast);
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px var(--primary-light);
+        }
+
+        .form-control:disabled, .form-control[readonly] {
+            opacity: 0.7;
+            cursor: not-allowed;
+            background: var(--bg-tertiary);
+        }
+
+        .form-hint {
+            font-size: 0.775rem;
+            color: var(--text-tertiary);
+            margin-top: 2px;
+        }
+
+        .form-actions-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 24px;
+            padding-top: 20px;
+            border-top: 1px solid var(--border-color);
+        }
+
+        .alert-box {
+            padding: 12px 16px;
+            border-radius: var(--radius-md);
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 0.9rem;
+        }
+
+        .alert-box.success {
+            background: rgba(16, 185, 129, 0.12);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+            color: var(--success);
+        }
+
+        .alert-box.error {
+            background: rgba(239, 68, 68, 0.12);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            color: var(--danger);
+        }
+
+        .absence-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 12px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            margin-bottom: 8px;
+            font-size: 0.85rem;
+        }
+
+        .absence-delete-btn {
+            background: transparent;
+            border: none;
+            color: var(--danger);
+            cursor: pointer;
+            font-size: 1.1rem;
+            line-height: 1;
+            padding: 2px 6px;
+        }
+    </style>
+</head>
+
+<body>
+    {{> header}}
+
+    <main class="main-container crew-main">
+        <div class="crew-header" style="max-width: 900px; margin: 0 auto 24px auto;">
+            <div>
+                <a href="/admin/crew" style="display: inline-flex; align-items: center; gap: 6px; font-size: 0.85rem; color: var(--text-secondary); text-decoration: none; margin-bottom: 8px;">
+                    &larr; Wróć do listy załogi
+                </a>
+                <h1 class="crew-title">{{title}}</h1>
+                <p class="crew-subtitle">
+                    {{#if isGlobalAdmin}}
+                    Zalogowano jako <strong>Administrator Globalny</strong> (pełny dostęp do wszystkich organizacji).
+                    {{else}}
+                    Zalogowano jako <strong>Administrator organizacji {{user.organization}}</strong> (dostęp tylko do własnych pracowników).
+                    {{/if}}
+                </p>
+            </div>
+            <a href="/admin/crew" class="crew-add-btn" style="background: #64748b;">
+                Powrót
+            </a>
+        </div>
+
+        {{#if success}}
+        <div class="alert-box success" style="max-width: 900px; margin: 0 auto 20px auto;">
+            <span>✓</span>
+            <span>Dane pracownika zostały pomyślnie zaktualizowane!</span>
+        </div>
+        {{/if}}
+
+        {{#if error}}
+        <div class="alert-box error" style="max-width: 900px; margin: 0 auto 20px auto;">
+            <span>⛔</span>
+            <span>{{error}}</span>
+        </div>
+        {{/if}}
+
+        <div class="edit-form-card">
+            <form action="/admin/crew/edit/{{targetUser._id}}" method="POST" id="crewEditForm">
+
+                <!-- 1. Dane podstawowe i kontaktowe -->
+                <div class="form-section">
+                    <h3 class="form-section-title">
+                        <span>👤</span> Dane osobowe i kontaktowe
+                    </h3>
+                    <div class="form-grid-2">
+                        <div class="form-group">
+                            <label for="first_name">Imię *</label>
+                            <input type="text" id="first_name" name="first_name" class="form-control" value="{{targetUser.meta.first_name}}" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="last_name">Nazwisko *</label>
+                            <input type="text" id="last_name" name="last_name" class="form-control" value="{{targetUser.meta.last_name}}" required>
+                        </div>
+                    </div>
+
+                    <div class="form-grid-2">
+                        <div class="form-group">
+                            <label for="email">Adres e-mail (Login) *</label>
+                            <input type="email" id="email" name="email" class="form-control" value="{{targetUser.email}}" required>
+                            <span class="form-hint">Używany do logowania w systemie.</span>
+                        </div>
+                        <div class="form-group">
+                            <label for="phone">Telefon</label>
+                            <input type="tel" id="phone" name="phone" class="form-control" value="{{targetUser.meta.phone}}" placeholder="+48 123 456 789">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. Adres zamieszkania -->
+                <div class="form-section">
+                    <h3 class="form-section-title">
+                        <span>📍</span> Adres zamieszkania
+                    </h3>
+                    <div class="form-group">
+                        <label for="address">Ulica i numer</label>
+                        <input type="text" id="address" name="address" class="form-control" value="{{targetUser.meta.address}}">
+                    </div>
+                    <div class="form-grid-3">
+                        <div class="form-group">
+                            <label for="zip">Kod pocztowy</label>
+                            <input type="text" id="zip" name="zip" class="form-control" value="{{targetUser.meta.zip}}" placeholder="00-001">
+                        </div>
+                        <div class="form-group">
+                            <label for="city">Miejscowość</label>
+                            <input type="text" id="city" name="city" class="form-control" value="{{targetUser.meta.city}}">
+                        </div>
+                        <div class="form-group">
+                            <label for="state">Województwo</label>
+                            <input type="text" id="state" name="state" class="form-control" value="{{targetUser.meta.state}}">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="country">Kraj</label>
+                        <input type="text" id="country" name="country" class="form-control" value="{{#if targetUser.meta.country}}{{targetUser.meta.country}}{{else}}Polska{{/if}}">
+                    </div>
+                </div>
+
+                <!-- 3. Organizacja i uprawnienia systemowe -->
+                <div class="form-section">
+                    <h3 class="form-section-title">
+                        <span>🏢</span> Organizacja i uprawnienia
+                    </h3>
+                    <div class="form-grid-2">
+                        <div class="form-group">
+                            <label for="organization">Przypisana organizacja</label>
+                            {{#if isGlobalAdmin}}
+                            <select id="organization" name="organization" class="form-control">
+                                {{#each organizations}}
+                                <option value="{{name}}" {{#if isSelected}}selected{{/if}}>{{name}}</option>
+                                {{/each}}
+                            </select>
+                            <span class="form-hint" style="color: var(--primary);">Jako Administrator Globalny możesz zmienić organizację pracownika.</span>
+                            {{else}}
+                            <input type="text" class="form-control" value="{{targetUser.organization}}" readonly disabled>
+                            <input type="hidden" name="organization" value="{{targetUser.organization}}">
+                            <span class="form-hint">Pracownik przypisany do Twojej organizacji ({{user.organization}}).</span>
+                            {{/if}}
+                        </div>
+
+                        <div class="form-group">
+                            <label for="role">Rola w systemie</label>
+                            <select id="role" name="role" class="form-control">
+                                <option value="user" {{#if isUserRole}}selected{{/if}}>Pracownik (Użytkownik standardowy)</option>
+                                <option value="admin" {{#if isAdminRole}}selected{{/if}}>Administrator</option>
+                            </select>
+                            <span class="form-hint">Administratorzy mają uprawnienia do układania grafików i zarządzania pracownikami.</span>
+                        </div>
+                    </div>
+
+                    <div class="form-group" style="margin-top: 10px;">
+                        <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                            <input type="checkbox" name="is_verified" value="true" {{#if targetUser.is_verified}}checked{{/if}} style="width: 18px; height: 18px;">
+                            <span style="font-size: 0.95rem; font-weight: 500; color: var(--text-primary);">Konto aktywne i zweryfikowane</span>
+                        </label>
+                        <span class="form-hint">Zaznacz, aby pracownik mógł logować się do systemu Dyspoflex.</span>
+                    </div>
+                </div>
+
+                <!-- 4. Warunki zatrudnienia i czas pracy (Kodeks Pracy) -->
+                <div class="form-section">
+                    <h3 class="form-section-title">
+                        <span>⚖️</span> Warunki zatrudnienia i czas pracy (Kodeks Pracy)
+                    </h3>
+                    <div class="form-grid-2">
+                        <div class="form-group">
+                            <label for="fte">Wymiar etatu (FTE) *</label>
+                            <select id="fte" name="fte" class="form-control" required>
+                                <option value="1.0" {{#if (eq targetUser.fte 1)}}selected{{/if}}>1.0 (Pełny etat - 100%)</option>
+                                <option value="0.875" {{#if (eq targetUser.fte 0.875)}}selected{{/if}}>0.875 (7/8 etatu - 87.5%)</option>
+                                <option value="0.75" {{#if (eq targetUser.fte 0.75)}}selected{{/if}}>0.75 (3/4 etatu - 75%)</option>
+                                <option value="0.5" {{#if (eq targetUser.fte 0.5)}}selected{{/if}}>0.5 (1/2 etatu - 50%)</option>
+                                <option value="0.25" {{#if (eq targetUser.fte 0.25)}}selected{{/if}}>0.25 (1/4 etatu - 25%)</option>
+                            </select>
+                            <span class="form-hint">Kluczowe dla walidatora grafików: określa miesięczną normę godzin wg art. 130 Kodeksu Pracy.</span>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="agreement_type">Typ umowy</label>
+                            <select id="agreement_type" name="agreement_type" class="form-control">
+                                <option value="Umowa o pracę" {{#if (eq targetUser.meta.agreement_type "Umowa o pracę")}}selected{{/if}}>Umowa o pracę</option>
+                                <option value="Umowa zlecenie" {{#if (eq targetUser.meta.agreement_type "Umowa zlecenie")}}selected{{/if}}>Umowa zlecenie</option>
+                                <option value="B2B" {{#if (eq targetUser.meta.agreement_type "B2B")}}selected{{/if}}>Kontrakt B2B</option>
+                                <option value="Inna" {{#if (eq targetUser.meta.agreement_type "Inna")}}selected{{/if}}>Inna</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-grid-3">
+                        <div class="form-group">
+                            <label for="agreement_status">Status umowy</label>
+                            <select id="agreement_status" name="agreement_status" class="form-control">
+                                <option value="Aktywna" {{#if (eq targetUser.meta.agreement_status "Aktywna")}}selected{{/if}}>Aktywna</option>
+                                <option value="Okres próbny" {{#if (eq targetUser.meta.agreement_status "Okres próbny")}}selected{{/if}}>Okres próbny</option>
+                                <option value="Zakończona" {{#if (eq targetUser.meta.agreement_status "Zakończona")}}selected{{/if}}>Zakończona</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="agreement_start_date">Data rozpoczęcia umowy</label>
+                            <input type="date" id="agreement_start_date" name="agreement_start_date" class="form-control" value="{{targetUser.agreement_start_str}}">
+                        </div>
+                        <div class="form-group">
+                            <label for="agreement_end_date">Data zakończenia umowy</label>
+                            <input type="date" id="agreement_end_date" name="agreement_end_date" class="form-control" value="{{targetUser.agreement_end_str}}">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 5. Zatwierdzone nieobecności i urlopy -->
+                <div class="form-section">
+                    <h3 class="form-section-title">
+                        <span>🌴</span> Zatwierdzone nieobecności i urlopy
+                    </h3>
+                    <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 12px;">
+                        Zatwierdzone urlopy blokują przydzielanie zmian w wyznaczonych terminach w walidatorze grafików.
+                    </p>
+
+                    <div id="absencesListContainer" style="margin-bottom: 16px;">
+                        <!-- Injected by JS -->
+                    </div>
+
+                    <div style="background: var(--bg-secondary); padding: 14px; border-radius: var(--radius-md); border: 1px dashed var(--border-color);">
+                        <span style="font-size: 0.85rem; font-weight: 700; display: block; margin-bottom: 8px;">+ Dodaj zatwierdzoną nieobecność:</span>
+                        <div class="form-grid-3">
+                            <div class="form-group">
+                                <label for="new_abs_date">Data / Data od</label>
+                                <input type="date" id="new_abs_date" class="form-control">
+                            </div>
+                            <div class="form-group">
+                                <label for="new_abs_end_date">Data do (opcjonalnie)</label>
+                                <input type="date" id="new_abs_end_date" class="form-control">
+                            </div>
+                            <div class="form-group">
+                                <label for="new_abs_type">Typ nieobecności</label>
+                                <select id="new_abs_type" class="form-control">
+                                    <option value="urlop wypoczynkowy">Urlop wypoczynkowy</option>
+                                    <option value="urlop na żądanie">Urlop na żądanie</option>
+                                    <option value="zwolnienie lekarskie L4">Zwolnienie lekarskie L4</option>
+                                    <option value="inna nieobecność">Inna nieobecność</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div style="text-align: right; margin-top: 8px;">
+                            <button type="button" id="addAbsenceBtn" class="preset-btn" style="background: var(--primary); color: white; padding: 6px 14px; border-radius: 6px; font-size: 0.85rem; border: none; cursor: pointer;">
+                                Dodaj do listy
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Hidden JSON field for absences -->
+                    <input type="hidden" name="absences" id="absencesInput">
+                </div>
+
+                <!-- 6. Zmiana hasła -->
+                <div class="form-section">
+                    <h3 class="form-section-title">
+                        <span>🔒</span> Bezpieczeństwo i zmiana hasła
+                    </h3>
+                    <div class="form-group" style="max-width: 400px;">
+                        <label for="new_password">Nowe hasło dla pracownika</label>
+                        <input type="password" id="new_password" name="new_password" class="form-control" placeholder="Pozostaw puste, aby nie zmieniać">
+                        <span class="form-hint">Wpisz nowe hasło tylko wtedy, gdy chcesz je zresetować dla tego użytkownika.</span>
+                    </div>
+                </div>
+
+                <div class="form-actions-bar">
+                    <a href="/admin/crew" class="crew-add-btn" style="background: #64748b;">
+                        Anuluj
+                    </a>
+                    <button type="submit" class="crew-add-btn" style="background: var(--success); font-weight: 600; padding: 10px 24px; font-size: 1rem;">
+                        💾 Zapisz zmiany pracownika
+                    </button>
+                </div>
+            </form>
+        </div>
+    </main>
+
+    <!-- Safe JSON injection of absences -->
+    <script id="server-absences-data" type="application/json">
+        {{{json targetUser.absences}}}
+    </script>
+
+    <script>
+        (function() {
+            let absences = [];
+            try {
+                const raw = document.getElementById('server-absences-data').textContent.trim();
+                if (raw) absences = JSON.parse(raw);
+            } catch(e) {}
+
+            const listContainer = document.getElementById('absencesListContainer');
+            const absencesInput = document.getElementById('absencesInput');
+
+            function renderAbsences() {
+                listContainer.innerHTML = '';
+                if (!absences || absences.length === 0) {
+                    listContainer.innerHTML = '<p style="color: var(--text-tertiary); font-size: 0.85rem; margin: 0;">Brak zdefiniowanych nieobecności.</p>';
+                    absencesInput.value = JSON.stringify([]);
+                    return;
+                }
+
+                absences.forEach((abs, index) => {
+                    const row = document.createElement('div');
+                    row.className = 'absence-item';
+                    const dateText = abs.start_date && abs.end_date 
+                        ? `${abs.start_date} do ${abs.end_date}` 
+                        : (abs.date || abs.start_date);
+
+                    row.innerHTML = `
+                        <div>
+                            <strong>${abs.type || 'Nieobecność'}</strong>: 
+                            <span style="color: var(--primary); font-family: var(--font-mono);">${dateText}</span>
+                            <span style="font-size: 0.75rem; background: rgba(16, 185, 129, 0.15); color: var(--success); padding: 2px 6px; border-radius: 4px; margin-left: 6px;">Zatwierdzony</span>
+                        </div>
+                        <button type="button" class="absence-delete-btn" onclick="removeAbsenceItem(${index})" title="Usuń nieobecność">&times;</button>
+                    `;
+                    listContainer.appendChild(row);
+                });
+
+                absencesInput.value = JSON.stringify(absences);
+            }
+
+            window.removeAbsenceItem = function(idx) {
+                absences.splice(idx, 1);
+                renderAbsences();
+            };
+
+            document.getElementById('addAbsenceBtn')?.addEventListener('click', () => {
+                const dateVal = document.getElementById('new_abs_date').value;
+                const endDateVal = document.getElementById('new_abs_end_date').value;
+                const typeVal = document.getElementById('new_abs_type').value;
+
+                if (!dateVal) {
+                    alert('Proszę wybrać datę rozpoczęcia nieobecności.');
+                    return;
+                }
+
+                if (endDateVal && endDateVal < dateVal) {
+                    alert('Data zakończenia nie może być wcześniejsza niż data rozpoczęcia.');
+                    return;
+                }
+
+                absences.push({
+                    date: dateVal,
+                    start_date: dateVal,
+                    end_date: endDateVal || dateVal,
+                    type: typeVal,
+                    status: 'approved'
+                });
+
+                document.getElementById('new_abs_date').value = '';
+                document.getElementById('new_abs_end_date').value = '';
+
+                renderAbsences();
+            });
+
+            // Initial render
+            renderAbsences();
+        })();
+    </script>
+
+    {{> footer}}
+</body>
+
+</html>

@@ -43,10 +43,7 @@
         <div class="avail-deadline-banner is-locked" style="margin-bottom: 20px;">
             <div class="avail-deadline-content">
                 <div class="avail-deadline-icon">
-                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
-                        <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-                    </svg>
+                    <span class="material-symbols-rounded" aria-hidden="true" style="font-size:24px">lock</span>
                 </div>
                 <div class="avail-deadline-text">
                     <h3>Okres zgłaszania dyspozycyjności został zamknięty</h3>
@@ -61,10 +58,7 @@
         <div class="avail-deadline-banner is-open" style="margin-bottom: 20px;">
             <div class="avail-deadline-content">
                 <div class="avail-deadline-icon">
-                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <circle cx="12" cy="12" r="10"></circle>
-                        <polyline points="12 6 12 12 16 14"></polyline>
-                    </svg>
+                    <span class="material-symbols-rounded" aria-hidden="true" style="font-size:24px">schedule</span>
                 </div>
                 <div class="avail-deadline-text">
                     <h3>Składanie dyspozycyjności na miesiąc {{targetMonthName}} jest aktywne</h3>
@@ -128,9 +122,7 @@
         {{#unless isLocked}}
         <div class="avail-toolbar" style="margin-bottom: 20px;">
             <div class="avail-toolbar-title">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
-                </svg>
+                <span class="material-symbols-rounded" aria-hidden="true" style="font-size:18px">bolt</span>
                 Szybkie uzupełnianie szablonem:
             </div>
             <div class="avail-presets-group">
@@ -216,13 +208,7 @@
             <!-- General Monthly Note -->
             <div class="avail-note-card">
                 <h3>
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-                        <polyline points="14 2 14 8 20 8"></polyline>
-                        <line x1="16" y1="13" x2="8" y2="13"></line>
-                        <line x1="16" y1="17" x2="8" y2="17"></line>
-                        <polyline points="10 9 9 9 8 9"></polyline>
-                    </svg>
+                    <span class="material-symbols-rounded" aria-hidden="true" style="font-size:20px">description</span>
                     Uwagi ogólne do dyspozycyjności na miesiąc {{targetMonthName}} {{targetYear}}
                 </h3>
                 <p>Wpisz tutaj ewentualne dodatkowe uwagi dla planisty grafiku (opcjonalnie).</p>
@@ -233,16 +219,10 @@
             <div class="avail-action-bar">
                 <div class="avail-save-info">
                     {{#if lastUpdated}}
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <polyline points="20 6 9 17 4 12"></polyline>
-                    </svg>
+                    <span class="material-symbols-rounded" aria-hidden="true" style="font-size:16px">check_circle</span>
                     <span>Ostatnio zapisano w systemie</span>
                     {{else}}
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <circle cx="12" cy="12" r="10"></circle>
-                        <line x1="12" y1="8" x2="12" y2="12"></line>
-                        <line x1="12" y1="16" x2="12.01" y2="16"></line>
-                    </svg>
+                    <span class="material-symbols-rounded" aria-hidden="true" style="font-size:16px">info</span>
                     <span>Dyspozycyjność na ten miesiąc nie została jeszcze zapisana</span>
                     {{/if}}
                 </div>
@@ -250,19 +230,12 @@
                 <div>
                     {{#if isLocked}}
                     <button type="button" class="avail-save-btn" disabled>
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
-                            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-                        </svg>
+                        <span class="material-symbols-rounded" aria-hidden="true" style="font-size:18px">lock</span>
                         Edycja zablokowana (po terminie)
                     </button>
                     {{else}}
                     <button type="submit" id="saveAvailabilityBtn" class="avail-save-btn">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
-                            <polyline points="17 21 17 13 7 13 7 21"></polyline>
-                            <polyline points="7 3 7 8 15 8"></polyline>
-                        </svg>
+                        <span class="material-symbols-rounded" aria-hidden="true" style="font-size:18px">save</span>
                         Zapisz dyspozycyjność na {{targetMonthName}}
                     </button>
                     {{/if}}
@@ -823,10 +796,7 @@
                 const originalHtml = saveBtn.innerHTML;
                 saveBtn.disabled = true;
                 saveBtn.innerHTML = `
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="animation: spin 1s linear infinite;">
-                        <circle cx="12" cy="12" r="10" stroke-opacity="0.25"></circle>
-                        <path d="M12 2a10 10 0 0 1 10 10"></path>
-                    </svg>
+                    <span class="material-symbols-rounded" aria-hidden="true" style="font-size:18px;animation:spin 1s linear infinite">progress_activity</span>
                     Zapisywanie...
                 `;
 

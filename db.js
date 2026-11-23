@@ -79,6 +79,9 @@ const Organization = mongoose.model(
                 start: String,
                 end: String
             },
+            // working_days: array of weekday numbers: 0=Sun, 1=Mon, 2=Tue, 3=Wed, 4=Thu, 5=Fri, 6=Sat
+            // Default: Mon–Fri (1,2,3,4,5)
+            working_days: { type: [Number], default: [1, 2, 3, 4, 5] },
             shifts: [{
                 name: String,
                 start: String,

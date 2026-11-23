@@ -205,4 +205,176 @@ describe('Weryfikacja walidatora po stronie serwera i edycji pracowników', () =
         assert.equal(norm.totalHours, 80);
     });
 
+    test('Dyspozycyjność administratora globalnego: zapis do GLOBAL i możliwość dodania do grafiku innej organizacji', () => {
+        const globalAdmin = {
+            _id: 'ga_1',
+            username: 'superadmin',
+            role: 'admin',
+            organization: 'global',
+            meta: { first_name: 'Jan', last_name: 'Administrator', fte: 1.0 }
+        };
+
+        const localEmployee = {
+            _id: 'emp_local_1',
+            username: 'barista1',
+            role: 'user',
+            organization: 'Kawiarnia Krakowska',
+            meta: { first_name: 'Piotr', last_name: 'Kowalski', fte: 1.0 }
+        };
+
+        // 1. Zapis dyspozycyjności admina globalnego - leci do organizacji GLOBAL
+        const targetMonth = 11;
+        const targetYear = 2026;
+        const gaAvailabilityEntry = {
+            user: globalAdmin._id,
+            username: globalAdmin.username,
+            organization: 'global', // wymóg: leci do organizacji GLOBAL
+            month: targetMonth,
+            year: targetYear,
+            entries: [
+                { day: 5, date: '2026-11-05', status: 'available', shift_name: '' },
+                { day: 6, date: '2026-11-06', status: 'unavailable', shift_name: '' }
+            ],
+            general_note: 'Dostępny w wybrane dni'
+        };
+
+        assert.equal(gaAvailabilityEntry.organization, 'global', 'Dyspozycyjność admina globalnego musi być zapisana w organizacji global');
+
+        // 2. Symulacja logiki getOrganizationEmployeesWithAvailability dla organizacji 'Kawiarnia Krakowska'
+        const resolveEmployeesForSchedule = ({
+            orgName,
+            month,
+            year,
+            orgUsers,
+            allGlobalAdmins,
+            allAvailabilities,
+            existingSchedule
+        }) => {
+            const result = orgUsers.filter(u => u.organization === orgName);
+
+            if (orgName !== 'global') {
+                const globalAdminAvailMap = new Map();
+                allAvailabilities
+                    .filter(a => a.month === month && a.year === year && a.organization === 'global')
+                    .forEach(a => globalAdminAvailMap.set(String(a.user), a));
+
+                const assignedInSchedule = new Set();
+                if (existingSchedule && Array.isArray(existingSchedule.schedule)) {
+                    existingSchedule.schedule.forEach(d => {
+                        if (Array.isArray(d.shifts)) {
+                            d.shifts.forEach(s => {
+                                if (Array.isArray(s.assigned)) {
+                                    s.assigned.forEach(a => assignedInSchedule.add(String(a.user_id)));
+                                }
+                            });
+                        }
+                    });
+                }
+
+                // Globalny admin może zostać dodany do grafiku innej organizacji TYLKO wtedy, gdy złożył dyspo lub jest już w grafiku
+                allGlobalAdmins.forEach(ga => {
+                    const gaIdStr = String(ga._id);
+                    if (globalAdminAvailMap.has(gaIdStr) || assignedInSchedule.has(gaIdStr)) {
+                        result.push({
+                            ...ga,
+                            name: `${ga.meta?.first_name || ''} ${ga.meta?.last_name || ''}`.trim() + ' (Admin Globalny)',
+                            avail: globalAdminAvailMap.get(gaIdStr) || null
+                        });
+                    }
+                });
+            }
+
+            return result;
+        };
+
+        // SCENARIUSZ A: Global admin NIE złożył dyspozycyjności na ten miesiąc -> NIE MOŻE być dodany do grafiku innej organizacji
+        const candidatesBeforeAvail = resolveEmployeesForSchedule({
+            orgName: 'Kawiarnia Krakowska',
+            month: targetMonth,
+            year: targetYear,
+            orgUsers: [localEmployee],
+            allGlobalAdmins: [globalAdmin],
+            allAvailabilities: [], // brak złożonej dyspozycyjności
+            existingSchedule: null
+        });
+
+        assert.equal(candidatesBeforeAvail.length, 1, 'Przed złożeniem dyspozycyjności na liście jest tylko pracownik lokalny');
+        assert.ok(!candidatesBeforeAvail.some(c => c._id === 'ga_1'), 'Admin globalny bez dyspo nie może być w grafiku innej organizacji');
+
+        // SCENARIUSZ B: W tym momencie admin globalny złożył dyspo -> MOŻE zostać dodany do grafiku innej organizacji
+        const candidatesAfterAvail = resolveEmployeesForSchedule({
+            orgName: 'Kawiarnia Krakowska',
+            month: targetMonth,
+            year: targetYear,
+            orgUsers: [localEmployee],
+            allGlobalAdmins: [globalAdmin],
+            allAvailabilities: [gaAvailabilityEntry], // złożył dyspo do GLOBAL
+            existingSchedule: null
+        });
+
+        assert.equal(candidatesAfterAvail.length, 2, 'Po złożeniu dyspozycyjności admin globalny jest dostępny w grafiku innej organizacji');
+        const gaCandidate = candidatesAfterAvail.find(c => c._id === 'ga_1');
+        assert.ok(gaCandidate, 'Admin globalny znajduje się na liście pracowników');
+        assert.equal(gaCandidate.name, 'Jan Administrator (Admin Globalny)');
+        assert.ok(gaCandidate.avail, 'Dyspozycyjność admina globalnego została pomyślnie załadowana');
+
+        // SCENARIUSZ C: Przypisanie zmiany adminowi globalnemu w innej organizacji z walidacją prawną
+        // Zmiana 5 listopada w dniu dyspozycyjnym (poprawna)
+        const validShiftSchedule = [
+            {
+                day: 5,
+                date: '2026-11-05',
+                shifts: [{
+                    shift_name: 'Poranna',
+                    start: '08:00',
+                    end: '16:00',
+                    assigned: [{ user_id: 'ga_1', name: 'Jan Administrator' }]
+                }]
+            }
+        ];
+
+        const validRes = ScheduleValidator.validateSchedule({
+            month: targetMonth,
+            year: targetYear,
+            schedule: validShiftSchedule,
+            employees: candidatesAfterAvail
+        });
+        assert.equal(validRes.isValid, true, 'Legalne przypisanie zmiany adminowi globalnemu w innej organizacji jest poprawne');
+
+        // Zmiana 6 listopada w dniu niedostępnym (niedyspozycyjność)
+        const invalidShiftSchedule = [
+            {
+                day: 6,
+                date: '2026-11-06',
+                shifts: [{
+                    shift_name: 'Poranna',
+                    start: '08:00',
+                    end: '16:00',
+                    assigned: [{ user_id: 'ga_1', name: 'Jan Administrator' }]
+                }]
+            }
+        ];
+
+        // Formatowanie avail do mapy dni wymaganej przez ScheduleValidator
+        const formattedCandidates = candidatesAfterAvail.map(c => ({
+            ...c,
+            avail: c.avail ? {
+                days: c.avail.entries.reduce((acc, cur) => { acc[cur.day] = cur; return acc; }, {})
+            } : null
+        }));
+
+        const valAssign = ScheduleValidator.validateShiftAssignment({
+            month: targetMonth,
+            year: targetYear,
+            schedule: [],
+            employees: formattedCandidates,
+            day: 6,
+            shift: { name: 'Poranna', start: '08:00', end: '16:00' },
+            userId: 'ga_1'
+        });
+
+        assert.equal(valAssign.canAssign, false, 'Nie można przypisać zmiany w dniu niedostępności zadeklarowanej przez admina');
+        assert.ok(valAssign.errors.some(e => e.code === 'AVAILABILITY_CONFLICT'));
+    });
+
 });

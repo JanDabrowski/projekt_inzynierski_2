@@ -495,14 +495,32 @@ router.get('/dyspozycyjnosc', authenticateToken, async (req, res, next) => {
             ? org.settings.availability_to_days
             : 15;
 
-        // Is submission locked? Available only until deadlineDay of current month
-        const isLocked = currentDay > deadlineDay;
+        // Is submission locked? Available only until deadlineDay of current month (global admin is never locked out)
+        const isGlobalAdmin = (req.user.organization === 'global');
+        const isLocked = isGlobalAdmin ? false : (currentDay > deadlineDay);
         const daysRemaining = deadlineDay - currentDay;
 
-        // Organization shifts
-        const shifts = (org && org.settings && Array.isArray(org.settings.shifts))
+        // Organization shifts (for global admin, gather shifts across all organizations)
+        let shifts = (org && org.settings && Array.isArray(org.settings.shifts))
             ? org.settings.shifts
             : [];
+
+        if (isGlobalAdmin) {
+            const allOrgs = await Organization.find().lean();
+            const shiftMap = new Map();
+            allOrgs.forEach(o => {
+                if (o.settings && Array.isArray(o.settings.shifts)) {
+                    o.settings.shifts.forEach(s => {
+                        if (s.name && !shiftMap.has(s.name)) {
+                            shiftMap.set(s.name, s);
+                        }
+                    });
+                }
+            });
+            if (shiftMap.size > 0) {
+                shifts = Array.from(shiftMap.values());
+            }
+        }
 
         // Fetch user's existing availability record for target month/year
         const existingAvailability = await Availability.findOne({
@@ -604,8 +622,10 @@ router.post('/dyspozycyjnosc', authenticateToken, async (req, res, next) => {
             ? org.settings.availability_to_days
             : 15;
 
-        // Verify deadline: only allowed up to deadlineDay of current month
-        if (currentDay > deadlineDay) {
+        const isGlobalAdmin = (req.user.organization === 'global');
+
+        // Verify deadline: only allowed up to deadlineDay of current month (global admin is never locked out)
+        if (!isGlobalAdmin && currentDay > deadlineDay) {
             const errorMsg = `Termin składania dyspozycyjności na miesiąc ${POLISH_MONTHS[targetMonthIndex]} minął w dniu ${deadlineDay} ${POLISH_MONTHS_GEN[currentMonth]}. Edycja została zablokowana.`;
             if (req.headers.accept?.includes('application/json') || req.is('json')) {
                 return res.status(403).json({ success: false, error: errorMsg });
@@ -651,7 +671,7 @@ router.post('/dyspozycyjnosc', authenticateToken, async (req, res, next) => {
 
         const generalNote = req.body.general_note ? String(req.body.general_note).trim() : '';
 
-        // Upsert availability
+        // Upsert availability - dla admina globalnego leci do organizacji 'global'
         const savedAvailability = await Availability.findOneAndUpdate(
             {
                 user: req.user._id,
@@ -661,7 +681,7 @@ router.post('/dyspozycyjnosc', authenticateToken, async (req, res, next) => {
             {
                 user: req.user._id,
                 username: req.user.username,
-                organization: req.user.organization,
+                organization: isGlobalAdmin ? 'global' : (req.user.organization || 'global'),
                 year: targetYear,
                 month: targetMonth,
                 entries: sanitizedEntries,

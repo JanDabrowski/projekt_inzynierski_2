@@ -5,10 +5,12 @@ const { User, Organization, Shifts } = require("../db")
 const router = express.Router()
 
 router.get("/moj-grafik", authenticateToken, async (req, res) => {
-    const publishedSchedules = await Shifts.find({
-        organization: req.user.organization,
-        status: 'published'
-    }).sort({ year: -1, month: -1 }).lean();
+    const isGlobal = req.user.organization === 'global';
+    const filter = isGlobal
+        ? { status: 'published' }
+        : { organization: req.user.organization, status: 'published' };
+
+    const publishedSchedules = await Shifts.find(filter).sort({ year: -1, month: -1 }).lean();
 
     const userShifts = [];
     publishedSchedules.forEach(sched => {

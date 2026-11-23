@@ -307,6 +307,16 @@ router.post("/admin/org/edit/:id", authenticateToken, async (req, res) => {
             org.settings.shifts = [];
         }
 
+        // Dni robocze (0=Nd, 1=Pn, 2=Wt, 3=Śr, 4=Czw, 5=Pt, 6=Sob)
+        if (req.body.working_days) {
+            const wd = Array.isArray(req.body.working_days)
+                ? req.body.working_days.map(Number)
+                : [Number(req.body.working_days)];
+            org.settings.working_days = wd.filter(d => d >= 0 && d <= 6);
+        } else {
+            org.settings.working_days = [];
+        }
+
         await org.save();
         res.redirect('/admin/organizations');
     } catch (err) {
@@ -321,6 +331,125 @@ const POLISH_MONTHS = [
 ];
 const POLISH_DAYS_SHORT = ['Nd', 'Pn', 'Wt', 'Śr', 'Czw', 'Pt', 'Sob'];
 const POLISH_DAYS_FULL = ['Niedziela', 'Poniedziałek', 'Wtorek', 'Środa', 'Czwartek', 'Piątek', 'Sobota'];
+
+// Helper do pobrania pracowników i ich deklaracji dla organizacji z uwzględnieniem administratora globalnego
+async function getOrganizationEmployeesWithAvailability(orgName, month, year, optionsOrUser = {}) {
+    const monthNum = parseInt(month, 10);
+    const yearNum = parseInt(year, 10);
+    const options = (optionsOrUser && optionsOrUser._id) ? { currentUser: optionsOrUser } : (optionsOrUser || {});
+
+    // 1. Pracownicy należący do docelowej organizacji
+    const userFilter = (orgName && orgName !== 'global') ? { organization: orgName } : {};
+    let employees = await User.find(userFilter).lean();
+
+    // 2. Jeśli orgName nie jest 'global', sprawdzamy administratorów globalnych:
+    // Zasada: jak admin globalny dodaje swoje dyspo - leci to do organizacji GLOBAL,
+    // w tym momencie globalny admin może zostać dodany do grafiku innej organizacji.
+    if (orgName && orgName !== 'global') {
+        const globalAdmins = await User.find({ organization: 'global', role: 'admin' }).lean();
+        if (globalAdmins.length > 0) {
+            const globalAdminIds = globalAdmins.map(g => g._id);
+
+            // Pobieramy dostępności złożone przez administratorów globalnych na dany miesiąc i rok
+            const globalAvails = await Availability.find({
+                user: { $in: globalAdminIds },
+                month: monthNum,
+                year: yearNum
+            }).lean();
+
+            const globalAdminIdsWithAvail = new Set(globalAvails.map(a => String(a.user)));
+
+            // Sprawdzamy czy któryś admin globalny jest już przypisany w grafiku (np. przy edycji istniejącego grafiku)
+            const assignedIds = new Set();
+            const checkScheduleForAssigned = (sched) => {
+                if (Array.isArray(sched)) {
+                    sched.forEach(d => {
+                        if (Array.isArray(d.shifts)) {
+                            d.shifts.forEach(s => {
+                                if (Array.isArray(s.assigned)) {
+                                    s.assigned.forEach(a => {
+                                        const uid = a.user_id || a._id || a.userId;
+                                        if (uid) assignedIds.add(String(uid));
+                                    });
+                                }
+                            });
+                        }
+                    });
+                }
+            };
+
+            if (options.existingSchedule && options.existingSchedule.schedule) {
+                checkScheduleForAssigned(options.existingSchedule.schedule);
+            }
+            if (options.schedule) {
+                checkScheduleForAssigned(options.schedule);
+            }
+            if (options.targetUserId) {
+                assignedIds.add(String(options.targetUserId));
+            }
+
+            // Dołączamy tylko tych administratorów globalnych, którzy złożyli dyspozycyjność lub są już przypisani w tym grafiku
+            for (const ga of globalAdmins) {
+                const gaIdStr = String(ga._id);
+                const isAlreadyPresent = employees.some(e => String(e._id) === gaIdStr);
+                if (!isAlreadyPresent && (globalAdminIdsWithAvail.has(gaIdStr) || assignedIds.has(gaIdStr))) {
+                    employees.push(ga);
+                }
+            }
+        }
+    }
+
+    // 3. Fallback dla zalogowanego użytkownika (jeśli należy do tej organizacji)
+    if (options.currentUser) {
+        const currentUserIdStr = String(options.currentUser._id);
+        const userOrg = options.currentUser.organization;
+        if (userOrg === orgName || orgName === 'global') {
+            if (!employees.some(e => String(e._id) === currentUserIdStr)) {
+                const adminDoc = options.currentUser.toObject ? options.currentUser.toObject() : options.currentUser;
+                employees.unshift(adminDoc);
+            }
+        }
+    }
+
+    // 4. Pobranie deklaracji dyspozycyjności dla wszystkich pracowników
+    const availabilities = await Availability.find({
+        month: monthNum,
+        year: yearNum,
+        user: { $in: employees.map(e => e._id) }
+    }).lean();
+
+    const availMap = new Map();
+    availabilities.forEach(a => {
+        const mapByDay = {};
+        if (Array.isArray(a.entries)) {
+            a.entries.forEach(e => { mapByDay[e.day] = e; });
+        }
+        availMap.set(String(a.user), {
+            general_note: a.general_note,
+            days: mapByDay,
+            rawEntries: a.entries || []
+        });
+    });
+
+    return employees.map(e => {
+        const isGA = e.organization === 'global';
+        const baseName = `${e.meta?.first_name || ''} ${e.meta?.last_name || ''}`.trim() || e.username;
+        const displayName = (isGA && orgName !== 'global') ? `${baseName} (Admin Globalny)` : baseName;
+        const availData = availMap.get(String(e._id)) || null;
+
+        return {
+            _id: String(e._id),
+            name: displayName,
+            rawName: baseName,
+            email: e.email,
+            organization: e.organization,
+            role: e.role,
+            meta: e.meta || {},
+            fte: ScheduleValidator.getEmployeeFTE(e),
+            avail: availData
+        };
+    });
+}
 
 // Main schedules dashboard (archival schedules + employee availability)
 router.get("/admin/grafiki", authenticateToken, async (req, res) => {
@@ -361,36 +490,18 @@ router.get("/admin/grafiki", authenticateToken, async (req, res) => {
             isPublished: s.status === 'published'
         }));
 
-        // Employees in selected organization (including admins so admin can plan themselves)
-        const userFilter = orgName ? { organization: orgName } : {};
-        let employees = await User.find(userFilter).lean();
-        const currentUserIdStr = String(req.user._id);
-        if (!employees.some(e => String(e._id) === currentUserIdStr)) {
-            const adminDoc = req.user.toObject ? req.user.toObject() : req.user;
-            employees.unshift(adminDoc);
-        }
-
-        // Availabilities for selected month & year
-        const availabilities = await Availability.find({
-            month: selectedMonth,
-            year: selectedYear,
-            user: { $in: employees.map(e => e._id) }
-        }).lean();
-
-        const availMap = new Map();
-        availabilities.forEach(a => {
-            availMap.set(String(a.user), a);
-        });
+        // Employees & Availabilities for selected organization (including global admin if submitted availability)
+        const employees = await getOrganizationEmployeesWithAvailability(orgName, selectedMonth, selectedYear, { currentUser: req.user });
 
         // Compute summary for each employee
         const employeeAvailabilities = employees.map(emp => {
-            const userAvail = availMap.get(String(emp._id));
+            const userAvail = emp.avail;
             let availableDays = 0;
             let shiftsCount = 0;
             let unavailableDays = 0;
 
-            if (userAvail && Array.isArray(userAvail.entries)) {
-                userAvail.entries.forEach(e => {
+            if (userAvail && Array.isArray(userAvail.rawEntries)) {
+                userAvail.rawEntries.forEach(e => {
                     if (e.status === 'available') availableDays++;
                     else if (e.status === 'shift' || e.status === 'custom') shiftsCount++;
                     else if (e.status === 'unavailable') unavailableDays++;
@@ -399,14 +510,14 @@ router.get("/admin/grafiki", authenticateToken, async (req, res) => {
 
             return {
                 _id: emp._id,
-                name: `${emp.meta?.first_name || ''} ${emp.meta?.last_name || ''}`.trim() || emp.username,
+                name: emp.name,
                 email: emp.email,
                 hasSubmitted: !!userAvail,
                 availableDays,
                 shiftsCount,
                 unavailableDays,
                 general_note: userAvail ? userAvail.general_note : '',
-                entries: userAvail ? userAvail.entries : []
+                entries: userAvail ? userAvail.rawEntries : []
             };
         });
 
@@ -475,42 +586,11 @@ router.get("/admin/grafiki/kreator", authenticateToken, async (req, res) => {
             ? org.settings.shifts
             : (org && org.settings && Array.isArray(org.settings.shifts)) ? org.settings.shifts : [];
 
-        // Employees
-        const userFilter = (orgName && orgName !== 'global') ? { organization: orgName } : {};
-        let employees = await User.find(userFilter).lean();
-        const currentUserIdStr = String(req.user._id);
-        if (!employees.some(e => String(e._id) === currentUserIdStr)) {
-            const adminDoc = req.user.toObject ? req.user.toObject() : req.user;
-            employees.unshift(adminDoc);
-        }
-
-        // Availabilities
-        const availabilities = await Availability.find({
-            month: month,
-            year: year,
-            user: { $in: employees.map(e => e._id) }
-        }).lean();
-
-        const availMap = new Map();
-        availabilities.forEach(a => {
-            const mapByDay = {};
-            if (Array.isArray(a.entries)) {
-                a.entries.forEach(e => { mapByDay[e.day] = e; });
-            }
-            availMap.set(String(a.user), {
-                general_note: a.general_note,
-                days: mapByDay
-            });
+        // Employees with availabilities (including global admin if submitted to global or already assigned)
+        const employeeList = await getOrganizationEmployeesWithAvailability(orgName, month, year, {
+            currentUser: req.user,
+            existingSchedule: existingSchedule
         });
-
-        const employeeList = employees.map(e => ({
-            _id: String(e._id),
-            name: `${e.meta?.first_name || ''} ${e.meta?.last_name || ''}`.trim() || e.username,
-            email: e.email,
-            meta: e.meta || {},
-            fte: ScheduleValidator.getEmployeeFTE(e),
-            avail: availMap.get(String(e._id)) || null
-        }));
 
         // Days calculation
         const daysInMonth = new Date(year, month, 0).getDate();
@@ -551,53 +631,17 @@ router.get("/admin/grafiki/kreator", authenticateToken, async (req, res) => {
     }
 });
 
-// Helper do pobrania pracowników i ich deklaracji dla organizacji
-async function getOrganizationEmployeesWithAvailability(orgName, month, year, fallbackUser) {
-    const userFilter = (orgName && orgName !== 'global') ? { organization: orgName } : {};
-    let employees = await User.find(userFilter).lean();
-    if (fallbackUser) {
-        const currentUserIdStr = String(fallbackUser._id);
-        if (!employees.some(e => String(e._id) === currentUserIdStr)) {
-            const adminDoc = fallbackUser.toObject ? fallbackUser.toObject() : fallbackUser;
-            employees.unshift(adminDoc);
-        }
-    }
-
-    const availabilities = await Availability.find({
-        month: parseInt(month, 10),
-        year: parseInt(year, 10),
-        user: { $in: employees.map(e => e._id) }
-    }).lean();
-
-    const availMap = new Map();
-    availabilities.forEach(a => {
-        const mapByDay = {};
-        if (Array.isArray(a.entries)) {
-            a.entries.forEach(e => { mapByDay[e.day] = e; });
-        }
-        availMap.set(String(a.user), {
-            general_note: a.general_note,
-            days: mapByDay
-        });
-    });
-
-    return employees.map(e => ({
-        _id: String(e._id),
-        name: `${e.meta?.first_name || ''} ${e.meta?.last_name || ''}`.trim() || e.username,
-        email: e.email,
-        meta: e.meta || {},
-        fte: ScheduleValidator.getEmployeeFTE(e),
-        avail: availMap.get(String(e._id)) || null
-    }));
-}
-
 // Walidacja przypisania pojedynczej zmiany (API endpoint)
 router.post("/admin/grafiki/waliduj-zmiane", authenticateToken, async (req, res) => {
     if (req.user.role !== "admin") return res.status(403).json({ success: false, error: "Brak uprawnień" });
     try {
         const { month, year, schedule, day, shift, userId, organization } = req.body;
         const orgName = organization || req.user.organization;
-        const employees = await getOrganizationEmployeesWithAvailability(orgName, month, year, req.user);
+        const employees = await getOrganizationEmployeesWithAvailability(orgName, month, year, {
+            currentUser: req.user,
+            schedule: schedule,
+            targetUserId: userId
+        });
         
         const result = ScheduleValidator.validateShiftAssignment({
             month: parseInt(month, 10),
@@ -628,7 +672,10 @@ router.post("/admin/grafiki/waliduj", authenticateToken, async (req, res) => {
     try {
         const { month, year, schedule, organization } = req.body;
         const orgName = organization || req.user.organization;
-        const employees = await getOrganizationEmployeesWithAvailability(orgName, month, year, req.user);
+        const employees = await getOrganizationEmployeesWithAvailability(orgName, month, year, {
+            currentUser: req.user,
+            schedule: schedule
+        });
 
         const result = ScheduleValidator.validateSchedule({
             month: parseInt(month, 10),
@@ -659,7 +706,9 @@ router.post("/admin/grafiki/generuj", authenticateToken, async (req, res) => {
     try {
         const { month, year, organization, demand } = req.body;
         const orgName = organization || req.user.organization;
-        const employees = await getOrganizationEmployeesWithAvailability(orgName, month, year, req.user);
+        const employees = await getOrganizationEmployeesWithAvailability(orgName, month, year, {
+            currentUser: req.user
+        });
 
         let org = null;
         if (orgName) {
@@ -845,7 +894,11 @@ router.post("/admin/grafiki/zapisz", authenticateToken, async (req, res) => {
         }
 
         // 2. Pobranie pracowników i dyspozycyjności do walidacji backendowej
-        const employees = await getOrganizationEmployeesWithAvailability(orgName, month, year, req.user);
+        const employees = await getOrganizationEmployeesWithAvailability(orgName, month, year, {
+            currentUser: req.user,
+            schedule: schedule,
+            existingSchedule: existingSchedule
+        });
 
         // 3. Uruchomienie ScheduleValidator na backendzie
         const validationResult = ScheduleValidator.validateSchedule({
@@ -922,5 +975,7 @@ router.get("/admin/grafiki/usun/:id", authenticateToken, async (req, res) => {
         res.redirect("/admin/grafiki");
     }
 });
+
+router.getOrganizationEmployeesWithAvailability = getOrganizationEmployeesWithAvailability;
 
 module.exports = router

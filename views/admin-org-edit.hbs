@@ -11,57 +11,87 @@
                 <p class="crew-subtitle">Zarządzaj ustawieniami organizacji: {{org.name}}</p>
             </div>
             <a href="/admin/organizations" class="crew-add-btn" style="background: #64748b;">
+                <span class="material-symbols-rounded" aria-hidden="true" style="font-size:16px;vertical-align:middle;margin-right:4px">chevron_left</span>
                 Wróć
             </a>
         </div>
 
-        <div class="settings-card" style="background: #1e293b; padding: 24px; border-radius: 12px; border: 1px solid #334155; max-width: 800px; margin: 0 auto; color: #f8fafc;">
+        <div class="settings-card" style="background: #1e293b; padding: 24px; border-radius: 12px; border: 1px solid #334155; max-width: 860px; margin: 0 auto; color: #f8fafc;">
             <form id="orgForm" action="/admin/org/edit/{{org._id}}" method="POST">
-                
-                <h3 style="margin-bottom: 16px; font-size: 1.25rem;">Podstawowe informacje</h3>
-                <div style="display: flex; gap: 16px; margin-bottom: 24px;">
+
+                <!-- SEKCJA 1: Podstawowe informacje -->
+                <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 16px;">
+                    <span class="material-symbols-rounded" aria-hidden="true" style="color:#94a3b8">apartment</span>
+                    <h3 style="margin: 0; font-size: 1.1rem;">Podstawowe informacje</h3>
+                </div>
+                <div style="display: flex; gap: 16px; margin-bottom: 28px;">
                     <div style="flex: 1;">
                         <label style="display: block; margin-bottom: 8px; font-size: 0.875rem; color: #94a3b8;">Nazwa organizacji</label>
-                        <input type="text" name="name" value="{{org.name}}" required style="width: 100%; padding: 10px; background: #0f172a; border: 1px solid #334155; border-radius: 8px; color: white;">
+                        <input type="text" name="name" value="{{org.name}}" required style="width: 100%; padding: 10px; background: #0f172a; border: 1px solid #334155; border-radius: 8px; color: white; box-sizing: border-box;">
                     </div>
                     <div style="flex: 1;">
                         <label style="display: block; margin-bottom: 8px; font-size: 0.875rem; color: #94a3b8;">Skrócona nazwa</label>
-                        <input type="text" name="short_name" value="{{org.short_name}}" style="width: 100%; padding: 10px; background: #0f172a; border: 1px solid #334155; border-radius: 8px; color: white;">
+                        <input type="text" name="short_name" value="{{org.short_name}}" style="width: 100%; padding: 10px; background: #0f172a; border: 1px solid #334155; border-radius: 8px; color: white; box-sizing: border-box;">
                     </div>
                 </div>
 
-                <h3 style="margin-bottom: 16px; font-size: 1.25rem;">Zapotrzebowanie i czas</h3>
-                <div style="display: flex; gap: 16px; margin-bottom: 24px;">
-                    <div style="flex: 1; display: flex; gap: 8px;">
+                <!-- SEKCJA 2: Godziny pracy i termin dyspozycyjności -->
+                <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 16px;">
+                    <span class="material-symbols-rounded" aria-hidden="true" style="color:#94a3b8">schedule</span>
+                    <h3 style="margin: 0; font-size: 1.1rem;">Godziny otwarcia i dyspozycyjność</h3>
+                </div>
+                <div style="display: flex; gap: 16px; margin-bottom: 28px; flex-wrap: wrap;">
+                    <div style="flex: 1; min-width: 180px; display: flex; gap: 8px;">
                         <div style="flex: 1;">
-                            <label style="display: block; margin-bottom: 8px; font-size: 0.875rem; color: #94a3b8;">Godziny pracy (od)</label>
-                            <input type="time" name="open_hours_start" value="{{org.settings.open_hours.start}}" style="width: 100%; padding: 10px; background: #0f172a; border: 1px solid #334155; border-radius: 8px; color: white;">
+                            <label style="display: block; margin-bottom: 8px; font-size: 0.875rem; color: #94a3b8;">Otwarcie (od)</label>
+                            <input type="time" name="open_hours_start" value="{{org.settings.open_hours.start}}" style="width: 100%; padding: 10px; background: #0f172a; border: 1px solid #334155; border-radius: 8px; color: white; box-sizing: border-box;">
                         </div>
                         <div style="flex: 1;">
-                            <label style="display: block; margin-bottom: 8px; font-size: 0.875rem; color: #94a3b8;">Godziny pracy (do)</label>
-                            <input type="time" name="open_hours_end" value="{{org.settings.open_hours.end}}" style="width: 100%; padding: 10px; background: #0f172a; border: 1px solid #334155; border-radius: 8px; color: white;">
+                            <label style="display: block; margin-bottom: 8px; font-size: 0.875rem; color: #94a3b8;">Zamknięcie (do)</label>
+                            <input type="time" name="open_hours_end" value="{{org.settings.open_hours.end}}" style="width: 100%; padding: 10px; background: #0f172a; border: 1px solid #334155; border-radius: 8px; color: white; box-sizing: border-box;">
                         </div>
                     </div>
-                    <div style="flex: 1;">
-                        <label style="display: block; margin-bottom: 8px; font-size: 0.875rem; color: #94a3b8;">Dyspozycyjność (do którego dnia miesiąca)</label>
-                        <input type="number" min="1" max="31" name="availability_to_days" value="{{org.settings.availability_to_days}}" required style="width: 100%; padding: 10px; background: #0f172a; border: 1px solid #334155; border-radius: 8px; color: white;">
+                    <div style="flex: 1; min-width: 180px;">
+                        <label style="display: block; margin-bottom: 8px; font-size: 0.875rem; color: #94a3b8;">Termin składania dyspozycyjności (do którego dnia miesiąca)</label>
+                        <input type="number" min="1" max="31" name="availability_to_days" value="{{org.settings.availability_to_days}}" required style="width: 100%; padding: 10px; background: #0f172a; border: 1px solid #334155; border-radius: 8px; color: white; box-sizing: border-box;">
                     </div>
                 </div>
 
-                <h3 style="margin-bottom: 16px; font-size: 1.25rem; display: flex; justify-content: space-between; align-items: center;">
-                    Zmiany w ciągu dnia
-                    <button type="button" id="addShiftBtn" style="background: #3b82f6; color: white; border: none; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 0.875rem;">+ Dodaj zmianę</button>
-                </h3>
-                
+                <!-- SEKCJA 3: Dni robocze organizacji -->
+                <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 16px;">
+                    <span class="material-symbols-rounded" aria-hidden="true" style="color:#94a3b8">calendar_month</span>
+                    <h3 style="margin: 0; font-size: 1.1rem;">Dni robocze organizacji</h3>
+                </div>
+                <p style="font-size: 0.85rem; color: #94a3b8; margin-bottom: 14px;">
+                    Zaznacz dni tygodnia, w których organizacja jest czynna i mogą być układane zmiany. Kreator grafiku będzie uwzględniać te dni.
+                </p>
+                <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 28px;" id="workingDaysContainer">
+                    <!-- Injected by JS -->
+                </div>
+                <!-- Hidden field for working_days checkboxes — handled by JS before submit -->
+
+                <!-- SEKCJA 4: Zmiany w ciągu dnia -->
+                <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 16px;">
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                        <span class="material-symbols-rounded" aria-hidden="true" style="color:#94a3b8">groups</span>
+                        <h3 style="margin: 0; font-size: 1.1rem;">Zmiany w ciągu dnia</h3>
+                    </div>
+                    <button type="button" id="addShiftBtn" style="background: #3b82f6; color: white; border: none; padding: 7px 14px; border-radius: 6px; cursor: pointer; font-size: 0.875rem; display: inline-flex; align-items: center; gap: 6px;">
+                        <span class="material-symbols-rounded" aria-hidden="true" style="font-size:14px">add</span>
+                        Dodaj zmianę
+                    </button>
+                </div>
+
                 <div id="shiftsContainer" style="display: flex; flex-direction: column; gap: 12px; margin-bottom: 24px;">
                     <!-- Shifts will be injected here via JS -->
                 </div>
-                
+
                 <!-- Hidden input to store JSON string of shifts -->
                 <input type="hidden" name="shifts" id="shiftsInput">
 
                 <div style="text-align: right; margin-top: 32px; padding-top: 16px; border-top: 1px solid #334155;">
-                    <button type="submit" style="background: #22c55e; color: white; border: none; padding: 10px 24px; border-radius: 8px; cursor: pointer; font-size: 1rem; font-weight: 500;">
+                    <button type="submit" style="background: #22c55e; color: white; border: none; padding: 10px 24px; border-radius: 8px; cursor: pointer; font-size: 1rem; font-weight: 500; display: inline-flex; align-items: center; gap: 8px;">
+                        <span class="material-symbols-rounded" aria-hidden="true" style="font-size:16px">save</span>
                         Zapisz ustawienia
                     </button>
                 </div>
@@ -73,24 +103,79 @@
     <script id="server-shifts-data" type="application/json">
         {{{json org.settings.shifts}}}
     </script>
+    <script id="server-working-days-data" type="application/json">
+        {{{json org.settings.working_days}}}
+    </script>
 
     <script>
+        // ——— Working Days ———
+        const DAY_LABELS = [
+            { num: 1, label: 'Pn', full: 'Poniedziałek' },
+            { num: 2, label: 'Wt', full: 'Wtorek' },
+            { num: 3, label: 'Sr', full: 'Środa' },
+            { num: 4, label: 'Cz', full: 'Czwartek' },
+            { num: 5, label: 'Pt', full: 'Piątek' },
+            { num: 6, label: 'Sob', full: 'Sobota' },
+            { num: 0, label: 'Nd', full: 'Niedziela' }
+        ];
+
+        let savedWorkingDays = [1, 2, 3, 4, 5]; // default Mon–Fri
+        try {
+            const rawWD = document.getElementById('server-working-days-data').textContent.trim();
+            if (rawWD) {
+                const parsed = JSON.parse(rawWD);
+                if (Array.isArray(parsed) && parsed.length > 0) {
+                    savedWorkingDays = parsed.map(Number);
+                }
+            }
+        } catch (e) {}
+
+        const wdContainer = document.getElementById('workingDaysContainer');
+        DAY_LABELS.forEach(d => {
+            const isChecked = savedWorkingDays.includes(d.num);
+            const btn = document.createElement('label');
+            btn.title = d.full;
+            btn.style.cssText = 'display: inline-flex; flex-direction: column; align-items: center; cursor: pointer; user-select: none;';
+            btn.innerHTML = `
+                <input type="checkbox" name="working_days" value="${d.num}" ${isChecked ? 'checked' : ''} style="display:none;" id="wd_${d.num}">
+                <span class="wd-btn" id="wd_btn_${d.num}" style="
+                    display: inline-flex; align-items: center; justify-content: center;
+                    width: 48px; height: 48px; border-radius: 10px; font-weight: 700; font-size: 0.95rem;
+                    border: 2px solid ${isChecked ? '#3b82f6' : '#334155'};
+                    background: ${isChecked ? 'rgba(59,130,246,0.18)' : '#0f172a'};
+                    color: ${isChecked ? '#93c5fd' : '#64748b'};
+                    transition: all 0.15s ease;
+                ">${d.label}</span>
+                <span style="font-size: 0.7rem; color: #64748b; margin-top: 4px;">${d.full.length > 4 ? d.full.substring(0, 3) + '.' : d.full}</span>
+            `;
+            const checkbox = btn.querySelector('input[type=checkbox]');
+            checkbox.addEventListener('change', () => {
+                const span = document.getElementById('wd_btn_' + d.num);
+                if (checkbox.checked) {
+                    span.style.border = '2px solid #3b82f6';
+                    span.style.background = 'rgba(59,130,246,0.18)';
+                    span.style.color = '#93c5fd';
+                } else {
+                    span.style.border = '2px solid #334155';
+                    span.style.background = '#0f172a';
+                    span.style.color = '#64748b';
+                }
+            });
+            wdContainer.appendChild(btn);
+        });
+
+        // ——— Shifts ———
         let shifts = [];
         try {
-            // Check if there is data, otherwise empty array
             const rawData = document.getElementById('server-shifts-data').textContent.trim();
-            if (rawData) {
-                shifts = JSON.parse(rawData);
-            }
-        } catch (e) {
-            console.error('Error parsing shifts', e);
-        }
+            if (rawData) shifts = JSON.parse(rawData);
+        } catch (e) {}
 
         const shiftsContainer = document.getElementById('shiftsContainer');
 
         function renderShifts() {
             shiftsContainer.innerHTML = '';
-            if(shifts.length === 0) {
+            if (shifts.length === 0) {
                 shiftsContainer.innerHTML = '<p style="color: #64748b; font-size: 0.875rem;">Brak zdefiniowanych zmian. Dodaj pierwszą.</p>';
                 return;
             }
@@ -100,19 +185,20 @@
                 row.style = 'display: flex; gap: 12px; background: #0f172a; padding: 12px; border-radius: 8px; border: 1px solid #334155; align-items: center;';
                 row.innerHTML = `
                     <div style="flex: 2;">
-                        <input type="text" placeholder="Nazwa (np. Poranna)" value="${shift.name || ''}" onchange="updateShift(${index}, 'name', this.value)" style="width: 100%; padding: 8px; background: #1e293b; border: 1px solid #475569; border-radius: 6px; color: white;" required>
+                        <label style="display:block;font-size:0.75rem;color:#64748b;margin-bottom:4px;">Nazwa zmiany</label>
+                        <input type="text" placeholder="np. Poranna" value="${shift.name || ''}" onchange="updateShift(${index}, 'name', this.value)" style="width: 100%; padding: 8px; background: #1e293b; border: 1px solid #475569; border-radius: 6px; color: white; box-sizing: border-box;" required>
                     </div>
                     <div style="flex: 1;">
-                        <input type="time" value="${shift.start || ''}" onchange="updateShift(${index}, 'start', this.value)" style="width: 100%; padding: 8px; background: #1e293b; border: 1px solid #475569; border-radius: 6px; color: white;" required>
+                        <label style="display:block;font-size:0.75rem;color:#64748b;margin-bottom:4px;">Poczatek</label>
+                        <input type="time" value="${shift.start || ''}" onchange="updateShift(${index}, 'start', this.value)" style="width: 100%; padding: 8px; background: #1e293b; border: 1px solid #475569; border-radius: 6px; color: white; box-sizing: border-box;" required>
                     </div>
                     <div style="flex: 1;">
-                        <input type="time" value="${shift.end || ''}" onchange="updateShift(${index}, 'end', this.value)" style="width: 100%; padding: 8px; background: #1e293b; border: 1px solid #475569; border-radius: 6px; color: white;" required>
+                        <label style="display:block;font-size:0.75rem;color:#64748b;margin-bottom:4px;">Koniec</label>
+                        <input type="time" value="${shift.end || ''}" onchange="updateShift(${index}, 'end', this.value)" style="width: 100%; padding: 8px; background: #1e293b; border: 1px solid #475569; border-radius: 6px; color: white; box-sizing: border-box;" required>
                     </div>
-                    <div>
-                        <button type="button" onclick="removeShift(${index})" style="background: #ef4444; color: white; border: none; width: 36px; height: 36px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; justify-content: center;">
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                <path d="M3 6h18"></path><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
-                            </svg>
+                    <div style="margin-top:18px;">
+                        <button type="button" onclick="removeShift(${index})" title="Usuń zmianę" style="background: #ef4444; color: white; border: none; width: 36px; height: 36px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; justify-content: center;">
+                            <span class="material-symbols-rounded" aria-hidden="true" style="font-size:15px">delete</span>
                         </button>
                     </div>
                 `;
@@ -134,7 +220,7 @@
             renderShifts();
         });
 
-        document.getElementById('orgForm').addEventListener('submit', (e) => {
+        document.getElementById('orgForm').addEventListener('submit', () => {
             document.getElementById('shiftsInput').value = JSON.stringify(shifts);
         });
 

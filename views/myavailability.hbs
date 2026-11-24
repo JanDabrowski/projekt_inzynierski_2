@@ -67,7 +67,7 @@
             </div>
             <div class="avail-deadline-badge">
                 {{#if isLastDay}}
-                ⚠️ Ostatni dzień na złożenie!
+                <span class="material-symbols-rounded" aria-hidden="true" style="font-size:16px;vertical-align:middle;margin-right:2px;">warning</span> Ostatni dzień na złożenie!
                 {{else}}
                 Pozostało dni: {{daysRemaining}}
                 {{/if}}
@@ -79,7 +79,7 @@
         <div class="avail-stats-grid" style="margin-bottom: 20px;">
             <div class="avail-stat-card">
                 <div class="avail-stat-icon" style="background: rgba(16, 185, 129, 0.15); color: var(--success);">
-                    ✓
+                    <span class="material-symbols-rounded" aria-hidden="true">check_circle</span>
                 </div>
                 <div class="avail-stat-info">
                     <div class="stat-value" id="statAvailable">0</div>
@@ -89,7 +89,7 @@
 
             <div class="avail-stat-card">
                 <div class="avail-stat-icon" style="background: rgba(99, 102, 241, 0.15); color: var(--primary);">
-                    ⚙
+                    <span class="material-symbols-rounded" aria-hidden="true">schedule</span>
                 </div>
                 <div class="avail-stat-info">
                     <div class="stat-value" id="statShifts">0</div>
@@ -99,7 +99,7 @@
 
             <div class="avail-stat-card">
                 <div class="avail-stat-icon" style="background: var(--bg-tertiary); color: var(--text-tertiary);">
-                    ✕
+                    <span class="material-symbols-rounded" aria-hidden="true">cancel</span>
                 </div>
                 <div class="avail-stat-info">
                     <div class="stat-value" id="statUnavailable">0</div>
@@ -109,7 +109,7 @@
 
             <div class="avail-stat-card">
                 <div class="avail-stat-icon" style="background: rgba(100, 116, 139, 0.15); color: var(--text-tertiary);">
-                    ○
+                    <span class="material-symbols-rounded" aria-hidden="true">radio_button_unchecked</span>
                 </div>
                 <div class="avail-stat-info">
                     <div class="stat-value" id="statUnspecified">0</div>
@@ -263,7 +263,10 @@
                     <label class="modal-radio-label">
                         <input type="radio" name="panelStatus" value="" {{#if isLocked}}disabled{{/if}}>
                         <div>
-                            <div class="modal-radio-title">○ Brak deklaracji</div>
+                            <div class="modal-radio-title" style="display:flex;align-items:center;gap:6px;">
+                                <span class="material-symbols-rounded" aria-hidden="true" style="font-size:18px;">radio_button_unchecked</span>
+                                Brak deklaracji
+                            </div>
                             <div class="modal-radio-desc">Dzień nieokreślony / zresetuj wybór</div>
                         </div>
                     </label>
@@ -272,7 +275,10 @@
                     <label class="modal-radio-label">
                         <input type="radio" name="panelStatus" value="available" {{#if isLocked}}disabled{{/if}}>
                         <div>
-                            <div class="modal-radio-title">✓ Dostępny cały dzień</div>
+                            <div class="modal-radio-title" style="display:flex;align-items:center;gap:6px;">
+                                <span class="material-symbols-rounded" aria-hidden="true" style="font-size:18px;color:var(--success);">check_circle</span>
+                                Dostępny cały dzień
+                            </div>
                             <div class="modal-radio-desc">Dowolne godziny pracy / dowolna zmiana</div>
                         </div>
                     </label>
@@ -282,7 +288,10 @@
                     <label class="modal-radio-label">
                         <input type="radio" name="panelStatus" value="shift" {{#if isLocked}}disabled{{/if}}>
                         <div>
-                            <div class="modal-radio-title">⚙ Konkretna zmiana</div>
+                            <div class="modal-radio-title" style="display:flex;align-items:center;gap:6px;">
+                                <span class="material-symbols-rounded" aria-hidden="true" style="font-size:18px;color:var(--primary);">schedule</span>
+                                Konkretna zmiana
+                            </div>
                             <div class="modal-radio-desc">Wybierz zmianę zdefiniowaną w organizacji</div>
                         </div>
                     </label>
@@ -299,7 +308,10 @@
                     <label class="modal-radio-label">
                         <input type="radio" name="panelStatus" value="custom" {{#if isLocked}}disabled{{/if}}>
                         <div>
-                            <div class="modal-radio-title">⏱ Własny zakres godzin</div>
+                            <div class="modal-radio-title" style="display:flex;align-items:center;gap:6px;">
+                                <span class="material-symbols-rounded" aria-hidden="true" style="font-size:18px;color:#0ea5e9;">timer</span>
+                                Własny zakres godzin
+                            </div>
                             <div class="modal-radio-desc">Podaj godziny, w których możesz pracować</div>
                         </div>
                     </label>
@@ -320,7 +332,10 @@
                     <label class="modal-radio-label">
                         <input type="radio" name="panelStatus" value="unavailable" {{#if isLocked}}disabled{{/if}}>
                         <div>
-                            <div class="modal-radio-title">✕ Niedostępny (wolne)</div>
+                            <div class="modal-radio-title" style="display:flex;align-items:center;gap:6px;">
+                                <span class="material-symbols-rounded" aria-hidden="true" style="font-size:18px;color:var(--danger);">cancel</span>
+                                Niedostępny (wolne)
+                            </div>
                             <div class="modal-radio-desc">Brak możliwości pracy w tym dniu</div>
                         </div>
                     </label>
@@ -569,7 +584,10 @@
                                 noteEl.style.overflow = 'hidden';
                                 noteEl.style.textOverflow = 'ellipsis';
                                 noteEl.style.maxWidth = '100%';
-                                noteEl.textContent = `💬 ${dayData.note}`;
+                                noteEl.style.display = 'inline-flex';
+                                noteEl.style.alignItems = 'center';
+                                noteEl.style.gap = '2px';
+                                noteEl.innerHTML = `<span class="material-symbols-rounded" style="font-size:11px;" aria-hidden="true">chat</span>${dayData.note}`;
                                 evContainer.appendChild(noteEl);
                             }
 
@@ -758,7 +776,9 @@
                 const toastIcon = document.getElementById('toastIcon');
 
                 toastMsg.textContent = msg;
-                toastIcon.textContent = type === 'success' ? '✓' : '✕';
+                toastIcon.innerHTML = type === 'success'
+                    ? '<span class="material-symbols-rounded" style="font-size:18px;" aria-hidden="true">check_circle</span>'
+                    : '<span class="material-symbols-rounded" style="font-size:18px;" aria-hidden="true">cancel</span>';
                 toast.className = `avail-toast ${type}`;
                 toast.style.display = 'flex';
 

@@ -214,12 +214,13 @@
         <!-- Hero Banner -->
         <section class="home-hero">
             <div class="home-hero-text">
-                <h1>Witaj, {{user.meta.first_name}} {{user.meta.last_name}}! 👋</h1>
+                <h1>Witaj, {{user.meta.first_name}} {{user.meta.last_name}}! <span class="material-symbols-rounded" aria-hidden="true" style="vertical-align:middle;color:#f59e0b;font-size:2rem;">waving_hand</span></h1>
                 <p>Dzisiaj jest <strong>{{todayDateFormatted}}</strong>. Twój panel zarządzania czasem pracy w Dyspoflex.</p>
             </div>
             <div>
-                <span class="home-hero-badge">
-                    🏢 Organizacja: <strong>{{organization}}</strong>
+                <span class="home-hero-badge" style="display: inline-flex; align-items: center; gap: 4px;">
+                    <span class="material-symbols-rounded" aria-hidden="true" style="font-size:18px;">apartment</span>
+                    Organizacja: <strong>{{organization}}</strong>
                 </span>
             </div>
         </section>
@@ -250,7 +251,10 @@
                 </div>
                 <div>
                     {{#if hasSubmittedNextAvail}}
-                    <div class="home-stat-val" style="color: var(--success);">✓ Złożona</div>
+                    <div class="home-stat-val" style="color: var(--success); display: flex; align-items: center; gap: 4px;">
+                        <span class="material-symbols-rounded" aria-hidden="true" style="font-size:18px;">check_circle</span>
+                        Złożona
+                    </div>
                     <div style="font-size: 0.85rem; color: var(--text-secondary);">Zadeklarowano {{availDeclaredDays}} dni</div>
                     {{else}}
                     <div class="home-stat-val" style="color: var(--warning); font-size: 1.15rem;">Brak deklaracji</div>
@@ -358,8 +362,9 @@
                         </div>
                     </div>
                     <div style="display: flex; align-items: center; gap: 12px;">
-                        <span class="status-pill status-shift">
-                            ● {{shift_name}}
+                        <span class="status-pill status-shift" style="display: inline-flex; align-items: center; gap: 4px;">
+                            <span class="material-symbols-rounded" aria-hidden="true" style="font-size:14px;">schedule</span>
+                            {{shift_name}}
                         </span>
                         <span style="font-family: var(--font-mono); font-size: 0.9rem; font-weight: 600; color: var(--text-primary);">
                             {{start}} – {{end}}

@@ -79,7 +79,8 @@
             box-shadow: 0 0 0 3px var(--primary-light);
         }
 
-        .form-control:disabled, .form-control[readonly] {
+        .form-control:disabled,
+        .form-control[readonly] {
             opacity: 0.7;
             cursor: not-allowed;
             background: var(--bg-tertiary);
@@ -152,7 +153,8 @@
     <main class="main-container crew-main">
         <div class="crew-header" style="max-width: 900px; margin: 0 auto 24px auto;">
             <div>
-                <a href="/admin/crew" style="display: inline-flex; align-items: center; gap: 6px; font-size: 0.85rem; color: var(--text-secondary); text-decoration: none; margin-bottom: 8px;">
+                <a href="/admin/crew"
+                    style="display: inline-flex; align-items: center; gap: 6px; font-size: 0.85rem; color: var(--text-secondary); text-decoration: none; margin-bottom: 8px;">
                     &larr; Wróć do listy załogi
                 </a>
                 <h1 class="crew-title">{{title}}</h1>
@@ -160,7 +162,8 @@
                     {{#if isGlobalAdmin}}
                     Zalogowano jako <strong>Administrator Globalny</strong> (pełny dostęp do wszystkich organizacji).
                     {{else}}
-                    Zalogowano jako <strong>Administrator organizacji {{user.organization}}</strong> (dostęp tylko do własnych pracowników).
+                    Zalogowano jako <strong>Administrator organizacji {{user.organization}}</strong> (dostęp tylko do
+                    własnych pracowników).
                     {{/if}}
                 </p>
             </div>
@@ -170,15 +173,17 @@
         </div>
 
         {{#if success}}
-        <div class="alert-box success" style="max-width: 900px; margin: 0 auto 20px auto;">
-            <span>✓</span>
+        <div class="alert-box success"
+            style="max-width: 900px; margin: 0 auto 20px auto; display: flex; align-items: center; gap: 8px;">
+            <span class="material-symbols-rounded" aria-hidden="true">check_circle</span>
             <span>Dane pracownika zostały pomyślnie zaktualizowane!</span>
         </div>
         {{/if}}
 
         {{#if error}}
-        <div class="alert-box error" style="max-width: 900px; margin: 0 auto 20px auto;">
-            <span>⛔</span>
+        <div class="alert-box error"
+            style="max-width: 900px; margin: 0 auto 20px auto; display: flex; align-items: center; gap: 8px;">
+            <span class="material-symbols-rounded" aria-hidden="true">error</span>
             <span>{{error}}</span>
         </div>
         {{/if}}
@@ -188,66 +193,78 @@
 
                 <!-- 1. Dane podstawowe i kontaktowe -->
                 <div class="form-section">
-                    <h3 class="form-section-title">
-                        <span>👤</span> Dane osobowe i kontaktowe
+                    <h3 class="form-section-title" style="display: flex; align-items: center; gap: 8px;">
+                        <span class="material-symbols-rounded" aria-hidden="true"
+                            style="color: var(--primary);">person</span> Dane osobowe i kontaktowe
                     </h3>
                     <div class="form-grid-2">
                         <div class="form-group">
                             <label for="first_name">Imię *</label>
-                            <input type="text" id="first_name" name="first_name" class="form-control" value="{{targetUser.meta.first_name}}" required>
+                            <input type="text" id="first_name" name="first_name" class="form-control"
+                                value="{{targetUser.meta.first_name}}" required>
                         </div>
                         <div class="form-group">
                             <label for="last_name">Nazwisko *</label>
-                            <input type="text" id="last_name" name="last_name" class="form-control" value="{{targetUser.meta.last_name}}" required>
+                            <input type="text" id="last_name" name="last_name" class="form-control"
+                                value="{{targetUser.meta.last_name}}" required>
                         </div>
                     </div>
 
                     <div class="form-grid-2">
                         <div class="form-group">
                             <label for="email">Adres e-mail (Login) *</label>
-                            <input type="email" id="email" name="email" class="form-control" value="{{targetUser.email}}" required>
+                            <input type="email" id="email" name="email" class="form-control"
+                                value="{{targetUser.email}}" required>
                             <span class="form-hint">Używany do logowania w systemie.</span>
                         </div>
                         <div class="form-group">
                             <label for="phone">Telefon</label>
-                            <input type="tel" id="phone" name="phone" class="form-control" value="{{targetUser.meta.phone}}" placeholder="+48 123 456 789">
+                            <input type="tel" id="phone" name="phone" class="form-control"
+                                value="{{targetUser.meta.phone}}" placeholder="+48 123 456 789">
                         </div>
                     </div>
                 </div>
 
                 <!-- 2. Adres zamieszkania -->
                 <div class="form-section">
-                    <h3 class="form-section-title">
-                        <span>📍</span> Adres zamieszkania
+                    <h3 class="form-section-title" style="display: flex; align-items: center; gap: 8px;">
+                        <span class="material-symbols-rounded" aria-hidden="true"
+                            style="color: var(--primary);">location_on</span> Adres zamieszkania
                     </h3>
                     <div class="form-group">
                         <label for="address">Ulica i numer</label>
-                        <input type="text" id="address" name="address" class="form-control" value="{{targetUser.meta.address}}">
+                        <input type="text" id="address" name="address" class="form-control"
+                            value="{{targetUser.meta.address}}">
                     </div>
                     <div class="form-grid-3">
                         <div class="form-group">
                             <label for="zip">Kod pocztowy</label>
-                            <input type="text" id="zip" name="zip" class="form-control" value="{{targetUser.meta.zip}}" placeholder="00-001">
+                            <input type="text" id="zip" name="zip" class="form-control" value="{{targetUser.meta.zip}}"
+                                placeholder="00-001">
                         </div>
                         <div class="form-group">
                             <label for="city">Miejscowość</label>
-                            <input type="text" id="city" name="city" class="form-control" value="{{targetUser.meta.city}}">
+                            <input type="text" id="city" name="city" class="form-control"
+                                value="{{targetUser.meta.city}}">
                         </div>
                         <div class="form-group">
                             <label for="state">Województwo</label>
-                            <input type="text" id="state" name="state" class="form-control" value="{{targetUser.meta.state}}">
+                            <input type="text" id="state" name="state" class="form-control"
+                                value="{{targetUser.meta.state}}">
                         </div>
                     </div>
                     <div class="form-group">
                         <label for="country">Kraj</label>
-                        <input type="text" id="country" name="country" class="form-control" value="{{#if targetUser.meta.country}}{{targetUser.meta.country}}{{else}}Polska{{/if}}">
+                        <input type="text" id="country" name="country" class="form-control"
+                            value="{{#if targetUser.meta.country}}{{targetUser.meta.country}}{{else}}Polska{{/if}}">
                     </div>
                 </div>
 
                 <!-- 3. Organizacja i uprawnienia systemowe -->
                 <div class="form-section">
-                    <h3 class="form-section-title">
-                        <span>🏢</span> Organizacja i uprawnienia
+                    <h3 class="form-section-title" style="display: flex; align-items: center; gap: 8px;">
+                        <span class="material-symbols-rounded" aria-hidden="true"
+                            style="color: var(--primary);">apartment</span> Organizacja i uprawnienia
                     </h3>
                     <div class="form-grid-2">
                         <div class="form-group">
@@ -258,58 +275,67 @@
                                 <option value="{{name}}" {{#if isSelected}}selected{{/if}}>{{name}}</option>
                                 {{/each}}
                             </select>
-                            <span class="form-hint" style="color: var(--primary);">Jako Administrator Globalny możesz zmienić organizację pracownika.</span>
+                            <span class="form-hint" style="color: var(--primary);">Jako Administrator Globalny możesz
+                                zmienić organizację pracownika.</span>
                             {{else}}
-                            <input type="text" class="form-control" value="{{targetUser.organization}}" readonly disabled>
+                            <input type="text" class="form-control" value="{{targetUser.organization}}" readonly
+                                disabled>
                             <input type="hidden" name="organization" value="{{targetUser.organization}}">
-                            <span class="form-hint">Pracownik przypisany do Twojej organizacji ({{user.organization}}).</span>
+                            <span class="form-hint">Pracownik przypisany do Twojej organizacji
+                                ({{user.organization}}).</span>
                             {{/if}}
                         </div>
 
                         <div class="form-group">
                             <label for="role">Rola w systemie</label>
                             <select id="role" name="role" class="form-control">
-                                <option value="user" {{#if isUserRole}}selected{{/if}}>Pracownik (Użytkownik standardowy)</option>
+                                <option value="user" {{#if isUserRole}}selected{{/if}}>Pracownik (Użytkownik
+                                    standardowy)</option>
                                 <option value="admin" {{#if isAdminRole}}selected{{/if}}>Administrator</option>
                             </select>
-                            <span class="form-hint">Administratorzy mają uprawnienia do układania grafików i zarządzania pracownikami.</span>
+                            <span class="form-hint">Administratorzy mają uprawnienia do układania grafików i zarządzania
+                                pracownikami.</span>
                         </div>
                     </div>
 
-                    <div class="form-group" style="margin-top: 10px;">
-                        <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
-                            <input type="checkbox" name="is_verified" value="true" {{#if targetUser.is_verified}}checked{{/if}} style="width: 18px; height: 18px;">
-                            <span style="font-size: 0.95rem; font-weight: 500; color: var(--text-primary);">Konto aktywne i zweryfikowane</span>
-                        </label>
-                        <span class="form-hint">Zaznacz, aby pracownik mógł logować się do systemu Dyspoflex.</span>
-                    </div>
                 </div>
 
                 <!-- 4. Warunki zatrudnienia i czas pracy (Kodeks Pracy) -->
                 <div class="form-section">
-                    <h3 class="form-section-title">
-                        <span>⚖️</span> Warunki zatrudnienia i czas pracy (Kodeks Pracy)
+                    <h3 class="form-section-title" style="display: flex; align-items: center; gap: 8px;">
+                        <span class="material-symbols-rounded" aria-hidden="true"
+                            style="color: var(--primary);">gavel</span> Warunki zatrudnienia i czas pracy (Kodeks Pracy)
                     </h3>
                     <div class="form-grid-2">
                         <div class="form-group">
                             <label for="fte">Wymiar etatu (FTE) *</label>
                             <select id="fte" name="fte" class="form-control" required>
-                                <option value="1.0" {{#if (eq targetUser.fte 1)}}selected{{/if}}>1.0 (Pełny etat - 100%)</option>
-                                <option value="0.875" {{#if (eq targetUser.fte 0.875)}}selected{{/if}}>0.875 (7/8 etatu - 87.5%)</option>
-                                <option value="0.75" {{#if (eq targetUser.fte 0.75)}}selected{{/if}}>0.75 (3/4 etatu - 75%)</option>
-                                <option value="0.5" {{#if (eq targetUser.fte 0.5)}}selected{{/if}}>0.5 (1/2 etatu - 50%)</option>
-                                <option value="0.25" {{#if (eq targetUser.fte 0.25)}}selected{{/if}}>0.25 (1/4 etatu - 25%)</option>
+                                <option value="1.0" {{#if (eq targetUser.fte 1)}}selected{{/if}}>1.0 (Pełny etat - 100%)
+                                </option>
+                                <option value="0.875" {{#if (eq targetUser.fte 0.875)}}selected{{/if}}>0.875 (7/8 etatu
+                                    - 87.5%)</option>
+                                <option value="0.75" {{#if (eq targetUser.fte 0.75)}}selected{{/if}}>0.75 (3/4 etatu -
+                                    75%)</option>
+                                <option value="0.5" {{#if (eq targetUser.fte 0.5)}}selected{{/if}}>0.5 (1/2 etatu - 50%)
+                                </option>
+                                <option value="0.25" {{#if (eq targetUser.fte 0.25)}}selected{{/if}}>0.25 (1/4 etatu -
+                                    25%)</option>
                             </select>
-                            <span class="form-hint">Kluczowe dla walidatora grafików: określa miesięczną normę godzin wg art. 130 Kodeksu Pracy.</span>
+                            <span class="form-hint">Kluczowe dla walidatora grafików: określa miesięczną normę godzin wg
+                                art. 130 Kodeksu Pracy.</span>
                         </div>
 
                         <div class="form-group">
                             <label for="agreement_type">Typ umowy</label>
                             <select id="agreement_type" name="agreement_type" class="form-control">
-                                <option value="Umowa o pracę" {{#if (eq targetUser.meta.agreement_type "Umowa o pracę")}}selected{{/if}}>Umowa o pracę</option>
-                                <option value="Umowa zlecenie" {{#if (eq targetUser.meta.agreement_type "Umowa zlecenie")}}selected{{/if}}>Umowa zlecenie</option>
-                                <option value="B2B" {{#if (eq targetUser.meta.agreement_type "B2B")}}selected{{/if}}>Kontrakt B2B</option>
-                                <option value="Inna" {{#if (eq targetUser.meta.agreement_type "Inna")}}selected{{/if}}>Inna</option>
+                                <option value="Umowa o pracę" {{#if (eq targetUser.meta.agreement_type "Umowa o pracę"
+                                    )}}selected{{/if}}>Umowa o pracę</option>
+                                <option value="Umowa zlecenie" {{#if (eq targetUser.meta.agreement_type "Umowa zlecenie"
+                                    )}}selected{{/if}}>Umowa zlecenie</option>
+                                <option value="B2B" {{#if (eq targetUser.meta.agreement_type "B2B" )}}selected{{/if}}>
+                                    Kontrakt B2B</option>
+                                <option value="Inna" {{#if (eq targetUser.meta.agreement_type "Inna" )}}selected{{/if}}>
+                                    Inna</option>
                             </select>
                         </div>
                     </div>
@@ -318,26 +344,32 @@
                         <div class="form-group">
                             <label for="agreement_status">Status umowy</label>
                             <select id="agreement_status" name="agreement_status" class="form-control">
-                                <option value="Aktywna" {{#if (eq targetUser.meta.agreement_status "Aktywna")}}selected{{/if}}>Aktywna</option>
-                                <option value="Okres próbny" {{#if (eq targetUser.meta.agreement_status "Okres próbny")}}selected{{/if}}>Okres próbny</option>
-                                <option value="Zakończona" {{#if (eq targetUser.meta.agreement_status "Zakończona")}}selected{{/if}}>Zakończona</option>
+                                <option value="Aktywna" {{#if (eq targetUser.meta.agreement_status "Aktywna"
+                                    )}}selected{{/if}}>Aktywna</option>
+                                <option value="Okres próbny" {{#if (eq targetUser.meta.agreement_status "Okres próbny"
+                                    )}}selected{{/if}}>Okres próbny</option>
+                                <option value="Zakończona" {{#if (eq targetUser.meta.agreement_status "Zakończona"
+                                    )}}selected{{/if}}>Zakończona</option>
                             </select>
                         </div>
                         <div class="form-group">
                             <label for="agreement_start_date">Data rozpoczęcia umowy</label>
-                            <input type="date" id="agreement_start_date" name="agreement_start_date" class="form-control" value="{{targetUser.agreement_start_str}}">
+                            <input type="date" id="agreement_start_date" name="agreement_start_date"
+                                class="form-control" value="{{targetUser.agreement_start_str}}">
                         </div>
                         <div class="form-group">
                             <label for="agreement_end_date">Data zakończenia umowy</label>
-                            <input type="date" id="agreement_end_date" name="agreement_end_date" class="form-control" value="{{targetUser.agreement_end_str}}">
+                            <input type="date" id="agreement_end_date" name="agreement_end_date" class="form-control"
+                                value="{{targetUser.agreement_end_str}}">
                         </div>
                     </div>
                 </div>
 
                 <!-- 5. Zatwierdzone nieobecności i urlopy -->
                 <div class="form-section">
-                    <h3 class="form-section-title">
-                        <span>🌴</span> Zatwierdzone nieobecności i urlopy
+                    <h3 class="form-section-title" style="display: flex; align-items: center; gap: 8px;">
+                        <span class="material-symbols-rounded" aria-hidden="true"
+                            style="color: var(--primary);">event_busy</span> Zatwierdzone nieobecności i urlopy
                     </h3>
                     <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 12px;">
                         Zatwierdzone urlopy blokują przydzielanie zmian w wyznaczonych terminach w walidatorze grafików.
@@ -347,8 +379,10 @@
                         <!-- Injected by JS -->
                     </div>
 
-                    <div style="background: var(--bg-secondary); padding: 14px; border-radius: var(--radius-md); border: 1px dashed var(--border-color);">
-                        <span style="font-size: 0.85rem; font-weight: 700; display: block; margin-bottom: 8px;">+ Dodaj zatwierdzoną nieobecność:</span>
+                    <div
+                        style="background: var(--bg-secondary); padding: 14px; border-radius: var(--radius-md); border: 1px dashed var(--border-color);">
+                        <span style="font-size: 0.85rem; font-weight: 700; display: block; margin-bottom: 8px;">+ Dodaj
+                            zatwierdzoną nieobecność:</span>
                         <div class="form-grid-3">
                             <div class="form-group">
                                 <label for="new_abs_date">Data / Data od</label>
@@ -369,7 +403,8 @@
                             </div>
                         </div>
                         <div style="text-align: right; margin-top: 8px;">
-                            <button type="button" id="addAbsenceBtn" class="preset-btn" style="background: var(--primary); color: white; padding: 6px 14px; border-radius: 6px; font-size: 0.85rem; border: none; cursor: pointer;">
+                            <button type="button" id="addAbsenceBtn" class="preset-btn"
+                                style="background: var(--primary); color: white; padding: 6px 14px; border-radius: 6px; font-size: 0.85rem; border: none; cursor: pointer;">
                                 Dodaj do listy
                             </button>
                         </div>
@@ -381,13 +416,16 @@
 
                 <!-- 6. Zmiana hasła -->
                 <div class="form-section">
-                    <h3 class="form-section-title">
-                        <span>🔒</span> Bezpieczeństwo i zmiana hasła
+                    <h3 class="form-section-title" style="display: flex; align-items: center; gap: 8px;">
+                        <span class="material-symbols-rounded" aria-hidden="true"
+                            style="color: var(--primary);">lock</span> Bezpieczeństwo i zmiana hasła
                     </h3>
                     <div class="form-group" style="max-width: 400px;">
                         <label for="new_password">Nowe hasło dla pracownika</label>
-                        <input type="password" id="new_password" name="new_password" class="form-control" placeholder="Pozostaw puste, aby nie zmieniać">
-                        <span class="form-hint">Wpisz nowe hasło tylko wtedy, gdy chcesz je zresetować dla tego użytkownika.</span>
+                        <input type="password" id="new_password" name="new_password" class="form-control"
+                            placeholder="Pozostaw puste, aby nie zmieniać">
+                        <span class="form-hint">Wpisz nowe hasło tylko wtedy, gdy chcesz je zresetować dla tego
+                            użytkownika.</span>
                     </div>
                 </div>
 
@@ -395,8 +433,10 @@
                     <a href="/admin/crew" class="crew-add-btn" style="background: #64748b;">
                         Anuluj
                     </a>
-                    <button type="submit" class="crew-add-btn" style="background: var(--success); font-weight: 600; padding: 10px 24px; font-size: 1rem;">
-                        💾 Zapisz zmiany pracownika
+                    <button type="submit" class="crew-add-btn"
+                        style="background: var(--success); font-weight: 600; padding: 10px 24px; font-size: 1rem; display: inline-flex; align-items: center; gap: 8px;">
+                        <span class="material-symbols-rounded" aria-hidden="true">save</span>
+                        Zapisz zmiany pracownika
                     </button>
                 </div>
             </form>
@@ -409,12 +449,12 @@
     </script>
 
     <script>
-        (function() {
+        (function () {
             let absences = [];
             try {
                 const raw = document.getElementById('server-absences-data').textContent.trim();
                 if (raw) absences = JSON.parse(raw);
-            } catch(e) {}
+            } catch (e) { }
 
             const listContainer = document.getElementById('absencesListContainer');
             const absencesInput = document.getElementById('absencesInput');
@@ -430,8 +470,8 @@
                 absences.forEach((abs, index) => {
                     const row = document.createElement('div');
                     row.className = 'absence-item';
-                    const dateText = abs.start_date && abs.end_date 
-                        ? `${abs.start_date} do ${abs.end_date}` 
+                    const dateText = abs.start_date && abs.end_date
+                        ? `${abs.start_date} do ${abs.end_date}`
                         : (abs.date || abs.start_date);
 
                     row.innerHTML = `
@@ -448,7 +488,7 @@
                 absencesInput.value = JSON.stringify(absences);
             }
 
-            window.removeAbsenceItem = function(idx) {
+            window.removeAbsenceItem = function (idx) {
                 absences.splice(idx, 1);
                 renderAbsences();
             };

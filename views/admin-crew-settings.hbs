@@ -17,14 +17,16 @@
         </div>
 
         {{#if querySuccess}}
-        <div style="background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.3); color: var(--success); padding: 12px 16px; border-radius: var(--radius-md); margin-bottom: 20px;">
-            ✓ Operacja zakończona pomyślnie!
+        <div style="background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.3); color: var(--success); padding: 12px 16px; border-radius: var(--radius-md); margin-bottom: 20px; display: flex; align-items: center; gap: 8px;">
+            <span class="material-symbols-rounded" aria-hidden="true">check_circle</span>
+            <span>Operacja zakończona pomyślnie!</span>
         </div>
         {{/if}}
 
         {{#if queryError}}
-        <div style="background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.3); color: var(--danger); padding: 12px 16px; border-radius: var(--radius-md); margin-bottom: 20px;">
-            ⛔ {{queryError}}
+        <div style="background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.3); color: var(--danger); padding: 12px 16px; border-radius: var(--radius-md); margin-bottom: 20px; display: flex; align-items: center; gap: 8px;">
+            <span class="material-symbols-rounded" aria-hidden="true">error</span>
+            <span>{{queryError}}</span>
         </div>
         {{/if}}
 

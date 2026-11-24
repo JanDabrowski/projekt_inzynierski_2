@@ -201,12 +201,14 @@
                             <td>{{title}}</td>
                             <td>
                                 {{#if isPublished}}
-                                <span class="badge-status badge-published">
-                                    ● Opublikowany
+                                <span class="badge-status badge-published" style="display: inline-flex; align-items: center; gap: 4px;">
+                                    <span class="material-symbols-rounded" style="font-size:14px;" aria-hidden="true">check_circle</span>
+                                    Opublikowany
                                 </span>
                                 {{else}}
-                                <span class="badge-status badge-draft">
-                                    ○ Wersja robocza
+                                <span class="badge-status badge-draft" style="display: inline-flex; align-items: center; gap: 4px;">
+                                    <span class="material-symbols-rounded" style="font-size:14px;" aria-hidden="true">edit_note</span>
+                                    Wersja robocza
                                 </span>
                                 {{/if}}
                             </td>
@@ -281,12 +283,14 @@
                             </td>
                             <td>
                                 {{#if hasSubmitted}}
-                                <span class="badge-status badge-published">
-                                    ✓ Złożona
+                                <span class="badge-status badge-published" style="display: inline-flex; align-items: center; gap: 4px;">
+                                    <span class="material-symbols-rounded" style="font-size:14px;" aria-hidden="true">check_circle</span>
+                                    Złożona
                                 </span>
                                 {{else}}
-                                <span class="badge-status badge-draft">
-                                    ○ Brak deklaracji
+                                <span class="badge-status badge-draft" style="display: inline-flex; align-items: center; gap: 4px;">
+                                    <span class="material-symbols-rounded" style="font-size:14px;" aria-hidden="true">radio_button_unchecked</span>
+                                    Brak deklaracji
                                 </span>
                                 {{/if}}
                             </td>
@@ -301,8 +305,9 @@
                             </td>
                             <td>
                                 {{#if general_note}}
-                                <span style="font-size: 0.85rem; color: var(--text-secondary); max-width: 300px; display: inline-block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="{{general_note}}">
-                                    💬 {{general_note}}
+                                <span style="font-size: 0.85rem; color: var(--text-secondary); max-width: 300px; display: inline-flex; align-items: center; gap: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="{{general_note}}">
+                                    <span class="material-symbols-rounded" style="font-size:15px;" aria-hidden="true">chat</span>
+                                    {{general_note}}
                                 </span>
                                 {{else}}
                                 <span style="color: var(--text-tertiary); font-size: 0.8rem;">—</span>

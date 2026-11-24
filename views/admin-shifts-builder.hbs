@@ -564,7 +564,7 @@
         <div class="assign-modal" style="max-width: 520px; border-top: 5px solid var(--danger);">
             <div class="avail-modal-header" style="background: rgba(239, 68, 68, 0.08);">
                 <div style="display: flex; align-items: center; gap: 10px;">
-                    <span style="font-size: 1.5rem;">⛔</span>
+                    <span class="material-symbols-rounded" aria-hidden="true" style="font-size: 1.8rem; color: var(--danger);">block</span>
                     <h3 style="color: var(--danger); margin: 0;">Zablokowano: Naruszenie Kodeksu Pracy</h3>
                 </div>
                 <button type="button" class="avail-modal-close" onclick="closeErrorAlertModal()">&times;</button>
@@ -585,7 +585,7 @@
         <div class="assign-modal modal-wide">
             <div class="avail-modal-header" style="background: rgba(99, 102, 241, 0.08);">
                 <div style="display: flex; align-items: center; gap: 10px;">
-                    <span style="font-size: 1.5rem;">📊</span>
+                    <span class="material-symbols-rounded" aria-hidden="true" style="font-size: 1.8rem; color: var(--primary);">analytics</span>
                     <h3 style="margin: 0;">Raport automatycznego generowania grafiku</h3>
                 </div>
                 <button type="button" class="avail-modal-close" onclick="closeAutoScheduleReportModal()">&times;</button>
@@ -606,7 +606,7 @@
         <div class="assign-modal modal-wide">
             <div class="avail-modal-header" style="background: rgba(37, 99, 235, 0.08);">
                 <div style="display: flex; align-items: center; gap: 10px;">
-                    <span style="font-size: 1.5rem;">⚖️</span>
+                    <span class="material-symbols-rounded" aria-hidden="true" style="font-size: 1.8rem; color: #2563eb;">gavel</span>
                     <h3 style="margin: 0;">Raport zgodności grafiku z Kodeksem Pracy</h3>
                 </div>
                 <button type="button" class="avail-modal-close" onclick="closeValidationReportModal()">&times;</button>
@@ -805,7 +805,7 @@
                         pill.className = 'avail-tag off';
                         pill.style.cursor = 'pointer';
                         pill.title = dErrors.map(e => e.message).join('\n');
-                        pill.textContent = `⛔ ${dErrors.length} błąd`;
+                        pill.innerHTML = `<span class="material-symbols-rounded" style="font-size:14px;vertical-align:middle;margin-right:2px;" aria-hidden="true">block</span>${dErrors.length} błąd`;
                         pill.onclick = () => showErrorAlert(dErrors[0].message, dErrors);
                         alertsContainer.appendChild(pill);
                     } else {
@@ -817,7 +817,7 @@
                         pill.className = 'avail-tag warning';
                         pill.style.cursor = 'pointer';
                         pill.title = dWarnings.map(w => w.message).join('\n');
-                        pill.textContent = `⚠️ ${dWarnings.length} uwag`;
+                        pill.innerHTML = `<span class="material-symbols-rounded" style="font-size:14px;vertical-align:middle;margin-right:2px;" aria-hidden="true">warning</span>${dWarnings.length} uwag`;
                         alertsContainer.appendChild(pill);
                     }
                 });
@@ -842,7 +842,7 @@
                             const pill = document.createElement('div');
                             pill.className = 'assigned-pill';
                             pill.innerHTML = `
-                                <span>👤 <strong>${u.name}</strong></span>
+                                <span><span class="material-symbols-rounded" style="font-size:14px;vertical-align:middle;margin-right:3px;" aria-hidden="true">person</span><strong>${u.name}</strong></span>
                                 <button type="button" class="assigned-pill-remove" onclick="removeAssigned(${day}, '${shiftName}', ${idx})" title="Usuń z tej zmiany">&times;</button>
                             `;
                             container.appendChild(pill);
@@ -941,11 +941,11 @@
 
                     let badgeHtml = '';
                     if (isIllegal) {
-                        badgeHtml = `<span class="avail-tag off" title="${primaryError}">⛔ ${primaryError}</span>`;
+                        badgeHtml = `<span class="avail-tag off" title="${primaryError}"><span class="material-symbols-rounded" style="font-size:13px;vertical-align:middle;margin-right:3px;" aria-hidden="true">block</span>${primaryError}</span>`;
                     } else {
                         badgeHtml = `<span class="avail-tag ${tagClass}">${availStatus}</span>`;
                         if (primaryWarning) {
-                            badgeHtml += ` <span class="avail-tag warning" title="${primaryWarning}">⚠️ ${primaryWarning}</span>`;
+                            badgeHtml += ` <span class="avail-tag warning" title="${primaryWarning}"><span class="material-symbols-rounded" style="font-size:13px;vertical-align:middle;margin-right:3px;" aria-hidden="true">warning</span>${primaryWarning}</span>`;
                         }
                     }
 
@@ -1070,7 +1070,10 @@
                 if (unassignedShifts.length > 0) {
                     unassignedHtml = `
                         <div style="margin-bottom: 20px;">
-                            <h4 style="color: var(--danger); margin-bottom: 8px;">⚠️ Nieobsadzone zmiany (${unassignedShifts.length}):</h4>
+                            <h4 style="color: var(--danger); margin-bottom: 8px; display: flex; align-items: center; gap: 6px;">
+                                <span class="material-symbols-rounded" aria-hidden="true">warning</span>
+                                Nieobsadzone zmiany (${unassignedShifts.length}):
+                            </h4>
                             <table class="crew-table" style="font-size: 0.85rem;">
                                 <thead>
                                     <tr>
@@ -1096,8 +1099,9 @@
                         </div>
                     `;
                 } else {
-                    unassignedHtml = `<div style="padding: 12px; background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.3); border-radius: 6px; margin-bottom: 20px; color: #166534; font-weight: 600;">
-                        ✓ Wszystkie zaplanowane zmiany zostały w 100% obsadzone zgodnie z prawem!
+                    unassignedHtml = `<div style="padding: 12px; background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.3); border-radius: 6px; margin-bottom: 20px; color: #166534; font-weight: 600; display: flex; align-items: center; gap: 6px;">
+                        <span class="material-symbols-rounded" aria-hidden="true">check_circle</span>
+                        Wszystkie zaplanowane zmiany zostały w 100% obsadzone zgodnie z prawem!
                     </div>`;
                 }
 
@@ -1169,7 +1173,10 @@
                 if (res.errors.length > 0) {
                     errorsSection = `
                         <div style="margin-bottom: 20px;">
-                            <h4 style="color: var(--danger); margin-bottom: 8px;">⛔ Błędy krytyczne naruszające Kodeks Pracy (${res.errors.length}):</h4>
+                            <h4 style="color: var(--danger); margin-bottom: 8px; display: flex; align-items: center; gap: 6px;">
+                                <span class="material-symbols-rounded" aria-hidden="true">block</span>
+                                Błędy krytyczne naruszające Kodeks Pracy (${res.errors.length}):
+                            </h4>
                             <div style="border: 1px solid rgba(239, 68, 68, 0.3); border-radius: 6px; background: rgba(239, 68, 68, 0.04); padding: 12px;">
                                 <ul style="margin: 0; padding-left: 20px; font-size: 0.875rem;">
                                     ${res.errors.map(e => `
@@ -1187,7 +1194,10 @@
                 if (res.warnings.length > 0) {
                     warningsSection = `
                         <div style="margin-bottom: 20px;">
-                            <h4 style="color: #d97706; margin-bottom: 8px;">⚠️ Ostrzeżenia prawne (${res.warnings.length}):</h4>
+                            <h4 style="color: #d97706; margin-bottom: 8px; display: flex; align-items: center; gap: 6px;">
+                                <span class="material-symbols-rounded" aria-hidden="true">warning</span>
+                                Ostrzeżenia prawne (${res.warnings.length}):
+                            </h4>
                             <div style="border: 1px solid rgba(245, 158, 11, 0.3); border-radius: 6px; background: rgba(245, 158, 11, 0.04); padding: 12px; max-height: 200px; overflow-y: auto;">
                                 <ul style="margin: 0; padding-left: 20px; font-size: 0.875rem;">
                                     ${res.warnings.map(w => `
@@ -1229,8 +1239,8 @@
                                             <td>${empRes.totalNightHours} h</td>
                                             <td>
                                                 ${empRes.isValid 
-                                                    ? '<span style="color: var(--success); font-weight: 700;">✓ Poprawny</span>' 
-                                                    : '<span style="color: var(--danger); font-weight: 700;">⛔ Błędy</span>'}
+                                                    ? '<span style="color: var(--success); font-weight: 700; display: inline-flex; align-items: center; gap: 4px;"><span class="material-symbols-rounded" style="font-size:16px;" aria-hidden="true">check_circle</span>Poprawny</span>' 
+                                                    : '<span style="color: var(--danger); font-weight: 700; display: inline-flex; align-items: center; gap: 4px;"><span class="material-symbols-rounded" style="font-size:16px;" aria-hidden="true">block</span>Błędy</span>'}
                                             </td>
                                         </tr>
                                     `;

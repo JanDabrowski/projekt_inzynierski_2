@@ -11,6 +11,7 @@ const fs = require('fs')
 
 const config = require('./config')
 const db = require('./db')
+const { seedTestData } = require('./seed')
 
 const userRouter = require("./routers/user")
 const adminRouter = require("./routers/admin")
@@ -189,7 +190,17 @@ app.use(authenticateToken, (req, res, next) => {
     })
 })
 
-db.connectDB().then(() => {
+db.connectDB().then(async () => {
+    if (process.env.NODE_ENV === 'development') {
+        try {
+            const orgCount = await db.Organization.countDocuments()
+            if (orgCount === 0) {
+                await seedTestData()
+            }
+        } catch (err) {
+            console.error('Błąd automatycznego seedowania danych testowych:', err)
+        }
+    }
     if (process.env.NODE_ENV == 'production') {
         httpsServer.listen(config.app_port, () => {
             console.log("Serwer nasłuchuje na porcie " + config.app_port)

@@ -753,7 +753,7 @@ function createAdmin() {
                 updated_at: Date.now(),
                 organization: 'global',
                 ver_code: null,
-                is_verified: false,
+                is_verified: true,
                 meta: {
                     first_name: "Jan",
                     last_name: "Kowalski",

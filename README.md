@@ -12,6 +12,7 @@ Dyspoflex to aplikacja webowa stworzona jako projekt inżynierski, służąca do
 - [Architektura](#-architektura)
 - [Wymagania](#-wymagania)
 - [Instalacja i uruchomienie](#-instalacja-i-uruchomienie)
+- [Dane testowe (10 organizacji, 150 aktywnych kont)](#dane-testowe-10-organizacji-150-aktywnych-kont)
 - [Zmienne środowiskowe](#-zmienne-środowiskowe)
 - [Struktura projektu](#-struktura-projektu)
 - [Funkcjonalności](#-funkcjonalności)
@@ -101,6 +102,266 @@ W trybie `NODE_ENV=development` automatycznie tworzone jest konto admina:
 | Login | `admin` |
 | Hasło | `admin` |
 | Organizacja | `global` |
+
+### Dane testowe (10 organizacji, 150 aktywnych kont)
+
+W trybie `NODE_ENV=development` baza danych bez organizacji jest automatycznie zasilana danymi testowymi przy starcie aplikacji. Można je też wygenerować ręcznie poleceniem:
+
+```bash
+npm run seed
+```
+
+Wszystkie konta testowe są **aktywne** (`is_verified: true`). Do każdej z 10 organizacji przypisano **15 kont** (1 lokalnego administratora oraz 14 pracowników — łącznie **150 kont**):
+
+- Domyślne hasło lokalnych administratorów: `Admin1234!`
+- Domyślne hasło pracowników: `User1234!`
+
+#### Podsumowanie organizacji i administratorów lokalnych
+
+| # | Organizacja | Skrót | Miasto | Login administratora lokalnego | Hasło | Liczba kont |
+|---|---|---|---|---|---|---|
+| 1 | NovaTech Sp. z o.o. | `NOVATECH` | Warszawa | `admin@novatech.dyspoflex.test` | `Admin1234!` | 15 (1 admin + 14 prac.) |
+| 2 | BalticLog Logistics S.A. | `BALTICLOG` | Gdańsk | `admin@balticlog.dyspoflex.test` | `Admin1234!` | 15 (1 admin + 14 prac.) |
+| 3 | KrakMed Centrum Medyczne | `KRAKMED` | Kraków | `admin@krakmed.dyspoflex.test` | `Admin1234!` | 15 (1 admin + 14 prac.) |
+| 4 | SilesiaProd Fabryka Sp. z o.o. | `SILESIA` | Katowice | `admin@silesiaprod.dyspoflex.test` | `Admin1234!` | 15 (1 admin + 14 prac.) |
+| 5 | WroRetail Sieć Handlowa | `WRORETAIL` | Wrocław | `admin@wroretail.dyspoflex.test` | `Admin1234!` | 15 (1 admin + 14 prac.) |
+| 6 | Poznań Gastro Group | `GASTRO` | Poznań | `admin@gastro.dyspoflex.test` | `Admin1234!` | 15 (1 admin + 14 prac.) |
+| 7 | Łódź Textile Studio | `TEXTILE` | Łódź | `admin@textile.dyspoflex.test` | `Admin1234!` | 15 (1 admin + 14 prac.) |
+| 8 | Szczecin Port Services | `PORT` | Szczecin | `admin@port.dyspoflex.test` | `Admin1234!` | 15 (1 admin + 14 prac.) |
+| 9 | Lublin Agro-Market Sp. z o.o. | `AGRO` | Lublin | `admin@agro.dyspoflex.test` | `Admin1234!` | 15 (1 admin + 14 prac.) |
+| 10 | Białystok EcoEnergy S.A. | `ECOENERGY` | Białystok | `admin@ecoenergy.dyspoflex.test` | `Admin1234!` | 15 (1 admin + 14 prac.) |
+
+#### Pełna lista danych logowania (150 kont)
+
+<details>
+<summary><strong>1. NovaTech Sp. z o.o.</strong> (15 kont — 1 administrator lokalny, 14 pracowników)</summary>
+
+| Lp. | Rola | Imię i nazwisko | Login (e-mail) | Hasło | Etat (FTE) | Status |
+|---|---|---|---|---|---|---|
+| 1 | Admin lokalny | Adam Nowak | `admin@novatech.dyspoflex.test` | `Admin1234!` | 1 | Aktywne |
+| 2 | Pracownik | Agnieszka Nowak | `agnieszka.nowak@novatech.dyspoflex.test` | `User1234!` | 1 | Aktywne |
+| 3 | Pracownik | Bartosz Wójcik | `bartosz.wojcik@novatech.dyspoflex.test` | `User1234!` | 1 | Aktywne |
+| 4 | Pracownik | Anna Lewandowska | `anna.lewandowska@novatech.dyspoflex.test` | `User1234!` | 1 | Aktywne |
+| 5 | Pracownik | Damian Woźniak | `damian.wozniak@novatech.dyspoflex.test` | `User1234!` | 1 | Aktywne |
+| 6 | Pracownik | Dominika Jankowska | `dominika.jankowska@novatech.dyspoflex.test` | `User1234!` | 1 | Aktywne |
+| 7 | Pracownik | Grzegorz Krawczyk | `grzegorz.krawczyk@novatech.dyspoflex.test` | `User1234!` | 1 | Aktywne |
+| 8 | Pracownik | Gabriela Nowakowska | `gabriela.nowakowska@novatech.dyspoflex.test` | `User1234!` | 1 | Aktywne |
+| 9 | Pracownik | Igor Adamczyk | `igor.adamczyk@novatech.dyspoflex.test` | `User1234!` | 1 | Aktywne |
+| 10 | Pracownik | Izabela Wieczorek | `izabela.wieczorek@novatech.dyspoflex.test` | `User1234!` | 1 | Aktywne |
+| 11 | Pracownik | Kamil Majewski | `kamil.majewski@novatech.dyspoflex.test` | `User1234!` | 1 | Aktywne |
+| 12 | Pracownik | Julia Wróbel | `julia.wrobel@novatech.dyspoflex.test` | `User1234!` | 0.75 | Aktywne |
+| 13 | Pracownik | Maciej Witkowski | `maciej.witkowski@novatech.dyspoflex.test` | `User1234!` | 0.75 | Aktywne |
+| 14 | Pracownik | Karolina Nowak | `karolina.nowak@novatech.dyspoflex.test` | `User1234!` | 0.5 | Aktywne |
+| 15 | Pracownik | Norbert Wójcik | `norbert.wojcik@novatech.dyspoflex.test` | `User1234!` | 0.5 | Aktywne |
+
+</details>
+
+<details>
+<summary><strong>2. BalticLog Logistics S.A.</strong> (15 kont — 1 administrator lokalny, 14 pracowników)</summary>
+
+| Lp. | Rola | Imię i nazwisko | Login (e-mail) | Hasło | Etat (FTE) | Status |
+|---|---|---|---|---|---|---|
+| 1 | Admin lokalny | Damian Kamiński | `admin@balticlog.dyspoflex.test` | `Admin1234!` | 1 | Aktywne |
+| 2 | Pracownik | Hanna Kozłowska | `hanna.kozlowska@balticlog.dyspoflex.test` | `User1234!` | 1 | Aktywne |
+| 3 | Pracownik | Hubert Kwiatkowski | `hubert.kwiatkowski@balticlog.dyspoflex.test` | `User1234!` | 1 | Aktywne |
+| 4 | Pracownik | Joanna Grabowska | `joanna.grabowska@balticlog.dyspoflex.test` | `User1234!` | 1 | Aktywne |
+| 5 | Pracownik | Jakub Michalski | `jakub.michalski@balticlog.dyspoflex.test` | `User1234!` | 1 | Aktywne |
+| 6 | Pracownik | Justyna Zając | `justyna.zajac@balticlog.dyspoflex.test` | `User1234!` | 1 | Aktywne |
+| 7 | Pracownik | Łukasz Król | `lukasz.krol@balticlog.dyspoflex.test` | `User1234!` | 1 | Aktywne |
+| 8 | Pracownik | Katarzyna Jaworska | `katarzyna.jaworska@balticlog.dyspoflex.test` | `User1234!` | 1 | Aktywne |
+| 9 | Pracownik | Michał Pawlak | `michal.pawlak@balticlog.dyspoflex.test` | `User1234!` | 1 | Aktywne |
+| 10 | Pracownik | Magdalena Stępień | `magdalena.stepien@balticlog.dyspoflex.test` | `User1234!` | 1 | Aktywne |
+| 11 | Pracownik | Oskar Wiśniewski | `oskar.wisniewski@balticlog.dyspoflex.test` | `User1234!` | 1 | Aktywne |
+| 12 | Pracownik | Marta Kamińska | `marta.kaminska@balticlog.dyspoflex.test` | `User1234!` | 0.75 | Aktywne |
+| 13 | Pracownik | Piotr Szymański | `piotr.szymanski@balticlog.dyspoflex.test` | `User1234!` | 0.75 | Aktywne |
+| 14 | Pracownik | Natalia Kozłowska | `natalia.kozlowska@balticlog.dyspoflex.test` | `User1234!` | 0.5 | Aktywne |
+| 15 | Pracownik | Sebastian Kwiatkowski | `sebastian.kwiatkowski@balticlog.dyspoflex.test` | `User1234!` | 0.5 | Aktywne |
+
+</details>
+
+<details>
+<summary><strong>3. KrakMed Centrum Medyczne</strong> (15 kont — 1 administrator lokalny, 14 pracowników)</summary>
+
+| Lp. | Rola | Imię i nazwisko | Login (e-mail) | Hasło | Etat (FTE) | Status |
+|---|---|---|---|---|---|---|
+| 1 | Admin lokalny | Hubert Dąbrowski | `admin@krakmed.dyspoflex.test` | `Admin1234!` | 1 | Aktywne |
+| 2 | Pracownik | Kinga Dudek | `kinga.dudek@krakmed.dyspoflex.test` | `User1234!` | 1 | Aktywne |
+| 3 | Pracownik | Maciej Jabłoński | `maciej.jablonski@krakmed.dyspoflex.test` | `User1234!` | 1 | Aktywne |
+| 4 | Pracownik | Małgorzata Olszewska | `malgorzata.olszewska@krakmed.dyspoflex.test` | `User1234!` | 1 | Aktywne |
+| 5 | Pracownik | Norbert Malinowski | `norbert.malinowski@krakmed.dyspoflex.test` | `User1234!` | 1 | Aktywne |
+| 6 | Pracownik | Monika Walczak | `monika.walczak@krakmed.dyspoflex.test` | `User1234!` | 1 | Aktywne |
+| 7 | Pracownik | Patryk Kowalski | `patryk.kowalski@krakmed.dyspoflex.test` | `User1234!` | 1 | Aktywne |
+| 8 | Pracownik | Paulina Kowalczyk | `paulina.kowalczyk@krakmed.dyspoflex.test` | `User1234!` | 1 | Aktywne |
+| 9 | Pracownik | Rafał Zieliński | `rafal.zielinski@krakmed.dyspoflex.test` | `User1234!` | 1 | Aktywne |
+| 10 | Pracownik | Agnieszka Dąbrowska | `agnieszka.dabrowska@krakmed.dyspoflex.test` | `User1234!` | 1 | Aktywne |
+| 11 | Pracownik | Szymon Mazur | `szymon.mazur@krakmed.dyspoflex.test` | `User1234!` | 1 | Aktywne |
+| 12 | Pracownik | Anna Piotrowska | `anna.piotrowska@krakmed.dyspoflex.test` | `User1234!` | 0.75 | Aktywne |
+| 13 | Pracownik | Wojciech Pawłowski | `wojciech.pawlowski@krakmed.dyspoflex.test` | `User1234!` | 0.75 | Aktywne |
+| 14 | Pracownik | Dominika Dudek | `dominika.dudek@krakmed.dyspoflex.test` | `User1234!` | 0.5 | Aktywne |
+| 15 | Pracownik | Bartosz Jabłoński | `bartosz.jablonski@krakmed.dyspoflex.test` | `User1234!` | 0.5 | Aktywne |
+
+</details>
+
+<details>
+<summary><strong>4. SilesiaProd Fabryka Sp. z o.o.</strong> (15 kont — 1 administrator lokalny, 14 pracowników)</summary>
+
+| Lp. | Rola | Imię i nazwisko | Login (e-mail) | Hasło | Etat (FTE) | Status |
+|---|---|---|---|---|---|---|
+| 1 | Admin lokalny | Kamil Krawczyk | `admin@silesiaprod.dyspoflex.test` | `Admin1234!` | 1 | Aktywne |
+| 2 | Pracownik | Zuzanna Witkowska | `zuzanna.witkowska@silesiaprod.dyspoflex.test` | `User1234!` | 1 | Aktywne |
+| 3 | Pracownik | Piotr Nowak | `piotr.nowak@silesiaprod.dyspoflex.test` | `User1234!` | 1 | Aktywne |
+| 4 | Pracownik | Aleksandra Wójcik | `aleksandra.wojcik@silesiaprod.dyspoflex.test` | `User1234!` | 1 | Aktywne |
+| 5 | Pracownik | Sebastian Lewandowski | `sebastian.lewandowski@silesiaprod.dyspoflex.test` | `User1234!` | 1 | Aktywne |
+| 6 | Pracownik | Barbara Woźniak | `barbara.wozniak@silesiaprod.dyspoflex.test` | `User1234!` | 1 | Aktywne |
+| 7 | Pracownik | Tomasz Jankowski | `tomasz.jankowski@silesiaprod.dyspoflex.test` | `User1234!` | 1 | Aktywne |
+| 8 | Pracownik | Ewa Krawczyk | `ewa.krawczyk@silesiaprod.dyspoflex.test` | `User1234!` | 1 | Aktywne |
+| 9 | Pracownik | Adam Nowakowski | `adam.nowakowski@silesiaprod.dyspoflex.test` | `User1234!` | 1 | Aktywne |
+| 10 | Pracownik | Hanna Adamczyk | `hanna.adamczyk@silesiaprod.dyspoflex.test` | `User1234!` | 1 | Aktywne |
+| 11 | Pracownik | Cezary Wieczorek | `cezary.wieczorek@silesiaprod.dyspoflex.test` | `User1234!` | 1 | Aktywne |
+| 12 | Pracownik | Joanna Majewska | `joanna.majewska@silesiaprod.dyspoflex.test` | `User1234!` | 0.75 | Aktywne |
+| 13 | Pracownik | Filip Wróbel | `filip.wrobel@silesiaprod.dyspoflex.test` | `User1234!` | 0.75 | Aktywne |
+| 14 | Pracownik | Justyna Witkowska | `justyna.witkowska@silesiaprod.dyspoflex.test` | `User1234!` | 0.5 | Aktywne |
+| 15 | Pracownik | Hubert Nowak | `hubert.nowak@silesiaprod.dyspoflex.test` | `User1234!` | 0.5 | Aktywne |
+
+</details>
+
+<details>
+<summary><strong>5. WroRetail Sieć Handlowa</strong> (15 kont — 1 administrator lokalny, 14 pracowników)</summary>
+
+| Lp. | Rola | Imię i nazwisko | Login (e-mail) | Hasło | Etat (FTE) | Status |
+|---|---|---|---|---|---|---|
+| 1 | Admin lokalny | Michał Michalski | `admin@wroretail.dyspoflex.test` | `Admin1234!` | 1 | Aktywne |
+| 2 | Pracownik | Gabriela Szymańska | `gabriela.szymanska@wroretail.dyspoflex.test` | `User1234!` | 1 | Aktywne |
+| 3 | Pracownik | Wojciech Kozłowski | `wojciech.kozlowski@wroretail.dyspoflex.test` | `User1234!` | 1 | Aktywne |
+| 4 | Pracownik | Izabela Kwiatkowska | `izabela.kwiatkowska@wroretail.dyspoflex.test` | `User1234!` | 1 | Aktywne |
+| 5 | Pracownik | Bartosz Grabowski | `bartosz.grabowski@wroretail.dyspoflex.test` | `User1234!` | 1 | Aktywne |
+| 6 | Pracownik | Julia Michalska | `julia.michalska@wroretail.dyspoflex.test` | `User1234!` | 1 | Aktywne |
+| 7 | Pracownik | Damian Zając | `damian.zajac@wroretail.dyspoflex.test` | `User1234!` | 1 | Aktywne |
+| 8 | Pracownik | Karolina Król | `karolina.krol@wroretail.dyspoflex.test` | `User1234!` | 1 | Aktywne |
+| 9 | Pracownik | Grzegorz Jaworski | `grzegorz.jaworski@wroretail.dyspoflex.test` | `User1234!` | 1 | Aktywne |
+| 10 | Pracownik | Kinga Pawlak | `kinga.pawlak@wroretail.dyspoflex.test` | `User1234!` | 1 | Aktywne |
+| 11 | Pracownik | Igor Stępień | `igor.stepien@wroretail.dyspoflex.test` | `User1234!` | 1 | Aktywne |
+| 12 | Pracownik | Małgorzata Wiśniewska | `malgorzata.wisniewska@wroretail.dyspoflex.test` | `User1234!` | 0.75 | Aktywne |
+| 13 | Pracownik | Kamil Kamiński | `kamil.kaminski@wroretail.dyspoflex.test` | `User1234!` | 0.75 | Aktywne |
+| 14 | Pracownik | Monika Szymańska | `monika.szymanska@wroretail.dyspoflex.test` | `User1234!` | 0.5 | Aktywne |
+| 15 | Pracownik | Maciej Kozłowski | `maciej.kozlowski@wroretail.dyspoflex.test` | `User1234!` | 0.5 | Aktywne |
+
+</details>
+
+<details>
+<summary><strong>6. Poznań Gastro Group</strong> (15 kont — 1 administrator lokalny, 14 pracowników)</summary>
+
+| Lp. | Rola | Imię i nazwisko | Login (e-mail) | Hasło | Etat (FTE) | Status |
+|---|---|---|---|---|---|---|
+| 1 | Admin lokalny | Patryk Jabłoński | `admin@gastro.dyspoflex.test` | `Admin1234!` | 1 | Aktywne |
+| 2 | Pracownik | Katarzyna Pawłowska | `katarzyna.pawlowska@gastro.dyspoflex.test` | `User1234!` | 1 | Aktywne |
+| 3 | Pracownik | Filip Dudek | `filip.dudek@gastro.dyspoflex.test` | `User1234!` | 1 | Aktywne |
+| 4 | Pracownik | Magdalena Jabłońska | `magdalena.jablonska@gastro.dyspoflex.test` | `User1234!` | 1 | Aktywne |
+| 5 | Pracownik | Hubert Olszewski | `hubert.olszewski@gastro.dyspoflex.test` | `User1234!` | 1 | Aktywne |
+| 6 | Pracownik | Marta Malinowska | `marta.malinowska@gastro.dyspoflex.test` | `User1234!` | 1 | Aktywne |
+| 7 | Pracownik | Jakub Walczak | `jakub.walczak@gastro.dyspoflex.test` | `User1234!` | 1 | Aktywne |
+| 8 | Pracownik | Natalia Kowalska | `natalia.kowalska@gastro.dyspoflex.test` | `User1234!` | 1 | Aktywne |
+| 9 | Pracownik | Łukasz Kowalczyk | `lukasz.kowalczyk@gastro.dyspoflex.test` | `User1234!` | 1 | Aktywne |
+| 10 | Pracownik | Zuzanna Zielińska | `zuzanna.zielinska@gastro.dyspoflex.test` | `User1234!` | 1 | Aktywne |
+| 11 | Pracownik | Michał Dąbrowski | `michal.dabrowski@gastro.dyspoflex.test` | `User1234!` | 1 | Aktywne |
+| 12 | Pracownik | Aleksandra Mazur | `aleksandra.mazur@gastro.dyspoflex.test` | `User1234!` | 0.75 | Aktywne |
+| 13 | Pracownik | Oskar Piotrowski | `oskar.piotrowski@gastro.dyspoflex.test` | `User1234!` | 0.75 | Aktywne |
+| 14 | Pracownik | Barbara Pawłowska | `barbara.pawlowska@gastro.dyspoflex.test` | `User1234!` | 0.5 | Aktywne |
+| 15 | Pracownik | Piotr Dudek | `piotr.dudek@gastro.dyspoflex.test` | `User1234!` | 0.5 | Aktywne |
+
+</details>
+
+<details>
+<summary><strong>7. Łódź Textile Studio</strong> (15 kont — 1 administrator lokalny, 14 pracowników)</summary>
+
+| Lp. | Rola | Imię i nazwisko | Login (e-mail) | Hasło | Etat (FTE) | Status |
+|---|---|---|---|---|---|---|
+| 1 | Admin lokalny | Sebastian Wróbel | `admin@textile.dyspoflex.test` | `Admin1234!` | 1 | Aktywne |
+| 2 | Pracownik | Paulina Wróbel | `paulina.wrobel@textile.dyspoflex.test` | `User1234!` | 1 | Aktywne |
+| 3 | Pracownik | Kamil Witkowski | `kamil.witkowski@textile.dyspoflex.test` | `User1234!` | 1 | Aktywne |
+| 4 | Pracownik | Agnieszka Nowak | `agnieszka.nowak@textile.dyspoflex.test` | `User1234!` | 1 | Aktywne |
+| 5 | Pracownik | Maciej Wójcik | `maciej.wojcik@textile.dyspoflex.test` | `User1234!` | 1 | Aktywne |
+| 6 | Pracownik | Anna Lewandowska | `anna.lewandowska@textile.dyspoflex.test` | `User1234!` | 1 | Aktywne |
+| 7 | Pracownik | Norbert Woźniak | `norbert.wozniak@textile.dyspoflex.test` | `User1234!` | 1 | Aktywne |
+| 8 | Pracownik | Dominika Jankowska | `dominika.jankowska@textile.dyspoflex.test` | `User1234!` | 1 | Aktywne |
+| 9 | Pracownik | Patryk Krawczyk | `patryk.krawczyk@textile.dyspoflex.test` | `User1234!` | 1 | Aktywne |
+| 10 | Pracownik | Gabriela Nowakowska | `gabriela.nowakowska@textile.dyspoflex.test` | `User1234!` | 1 | Aktywne |
+| 11 | Pracownik | Rafał Adamczyk | `rafal.adamczyk@textile.dyspoflex.test` | `User1234!` | 1 | Aktywne |
+| 12 | Pracownik | Izabela Wieczorek | `izabela.wieczorek@textile.dyspoflex.test` | `User1234!` | 0.75 | Aktywne |
+| 13 | Pracownik | Szymon Majewski | `szymon.majewski@textile.dyspoflex.test` | `User1234!` | 0.75 | Aktywne |
+| 14 | Pracownik | Julia Wróbel | `julia.wrobel@textile.dyspoflex.test` | `User1234!` | 0.5 | Aktywne |
+| 15 | Pracownik | Wojciech Witkowski | `wojciech.witkowski@textile.dyspoflex.test` | `User1234!` | 0.5 | Aktywne |
+
+</details>
+
+<details>
+<summary><strong>8. Szczecin Port Services</strong> (15 kont — 1 administrator lokalny, 14 pracowników)</summary>
+
+| Lp. | Rola | Imię i nazwisko | Login (e-mail) | Hasło | Etat (FTE) | Status |
+|---|---|---|---|---|---|---|
+| 1 | Admin lokalny | Wojciech Stępień | `admin@port.dyspoflex.test` | `Admin1234!` | 1 | Aktywne |
+| 2 | Pracownik | Ewa Kamińska | `ewa.kaminska@port.dyspoflex.test` | `User1234!` | 1 | Aktywne |
+| 3 | Pracownik | Oskar Szymański | `oskar.szymanski@port.dyspoflex.test` | `User1234!` | 1 | Aktywne |
+| 4 | Pracownik | Hanna Kozłowska | `hanna.kozlowska@port.dyspoflex.test` | `User1234!` | 1 | Aktywne |
+| 5 | Pracownik | Piotr Kwiatkowski | `piotr.kwiatkowski@port.dyspoflex.test` | `User1234!` | 1 | Aktywne |
+| 6 | Pracownik | Joanna Grabowska | `joanna.grabowska@port.dyspoflex.test` | `User1234!` | 1 | Aktywne |
+| 7 | Pracownik | Sebastian Michalski | `sebastian.michalski@port.dyspoflex.test` | `User1234!` | 1 | Aktywne |
+| 8 | Pracownik | Justyna Zając | `justyna.zajac@port.dyspoflex.test` | `User1234!` | 1 | Aktywne |
+| 9 | Pracownik | Tomasz Król | `tomasz.krol@port.dyspoflex.test` | `User1234!` | 1 | Aktywne |
+| 10 | Pracownik | Katarzyna Jaworska | `katarzyna.jaworska@port.dyspoflex.test` | `User1234!` | 1 | Aktywne |
+| 11 | Pracownik | Adam Pawlak | `adam.pawlak@port.dyspoflex.test` | `User1234!` | 1 | Aktywne |
+| 12 | Pracownik | Magdalena Stępień | `magdalena.stepien@port.dyspoflex.test` | `User1234!` | 0.75 | Aktywne |
+| 13 | Pracownik | Cezary Wiśniewski | `cezary.wisniewski@port.dyspoflex.test` | `User1234!` | 0.75 | Aktywne |
+| 14 | Pracownik | Marta Kamińska | `marta.kaminska@port.dyspoflex.test` | `User1234!` | 0.5 | Aktywne |
+| 15 | Pracownik | Filip Szymański | `filip.szymanski@port.dyspoflex.test` | `User1234!` | 0.5 | Aktywne |
+
+</details>
+
+<details>
+<summary><strong>9. Lublin Agro-Market Sp. z o.o.</strong> (15 kont — 1 administrator lokalny, 14 pracowników)</summary>
+
+| Lp. | Rola | Imię i nazwisko | Login (e-mail) | Hasło | Etat (FTE) | Status |
+|---|---|---|---|---|---|---|
+| 1 | Admin lokalny | Cezary Kowalczyk | `admin@agro.dyspoflex.test` | `Admin1234!` | 1 | Aktywne |
+| 2 | Pracownik | Karolina Piotrowska | `karolina.piotrowska@agro.dyspoflex.test` | `User1234!` | 1 | Aktywne |
+| 3 | Pracownik | Szymon Pawłowski | `szymon.pawlowski@agro.dyspoflex.test` | `User1234!` | 1 | Aktywne |
+| 4 | Pracownik | Kinga Dudek | `kinga.dudek@agro.dyspoflex.test` | `User1234!` | 1 | Aktywne |
+| 5 | Pracownik | Wojciech Jabłoński | `wojciech.jablonski@agro.dyspoflex.test` | `User1234!` | 1 | Aktywne |
+| 6 | Pracownik | Małgorzata Olszewska | `malgorzata.olszewska@agro.dyspoflex.test` | `User1234!` | 1 | Aktywne |
+| 7 | Pracownik | Bartosz Malinowski | `bartosz.malinowski@agro.dyspoflex.test` | `User1234!` | 1 | Aktywne |
+| 8 | Pracownik | Monika Walczak | `monika.walczak@agro.dyspoflex.test` | `User1234!` | 1 | Aktywne |
+| 9 | Pracownik | Damian Kowalski | `damian.kowalski@agro.dyspoflex.test` | `User1234!` | 1 | Aktywne |
+| 10 | Pracownik | Paulina Kowalczyk | `paulina.kowalczyk@agro.dyspoflex.test` | `User1234!` | 1 | Aktywne |
+| 11 | Pracownik | Grzegorz Zieliński | `grzegorz.zielinski@agro.dyspoflex.test` | `User1234!` | 1 | Aktywne |
+| 12 | Pracownik | Agnieszka Dąbrowska | `agnieszka.dabrowska@agro.dyspoflex.test` | `User1234!` | 0.75 | Aktywne |
+| 13 | Pracownik | Igor Mazur | `igor.mazur@agro.dyspoflex.test` | `User1234!` | 0.75 | Aktywne |
+| 14 | Pracownik | Anna Piotrowska | `anna.piotrowska@agro.dyspoflex.test` | `User1234!` | 0.5 | Aktywne |
+| 15 | Pracownik | Kamil Pawłowski | `kamil.pawlowski@agro.dyspoflex.test` | `User1234!` | 0.5 | Aktywne |
+
+</details>
+
+<details>
+<summary><strong>10. Białystok EcoEnergy S.A.</strong> (15 kont — 1 administrator lokalny, 14 pracowników)</summary>
+
+| Lp. | Rola | Imię i nazwisko | Login (e-mail) | Hasło | Etat (FTE) | Status |
+|---|---|---|---|---|---|---|
+| 1 | Admin lokalny | Grzegorz Woźniak | `admin@ecoenergy.dyspoflex.test` | `Admin1234!` | 1 | Aktywne |
+| 2 | Pracownik | Natalia Majewska | `natalia.majewska@ecoenergy.dyspoflex.test` | `User1234!` | 1 | Aktywne |
+| 3 | Pracownik | Cezary Wróbel | `cezary.wrobel@ecoenergy.dyspoflex.test` | `User1234!` | 1 | Aktywne |
+| 4 | Pracownik | Zuzanna Witkowska | `zuzanna.witkowska@ecoenergy.dyspoflex.test` | `User1234!` | 1 | Aktywne |
+| 5 | Pracownik | Filip Nowak | `filip.nowak@ecoenergy.dyspoflex.test` | `User1234!` | 1 | Aktywne |
+| 6 | Pracownik | Aleksandra Wójcik | `aleksandra.wojcik@ecoenergy.dyspoflex.test` | `User1234!` | 1 | Aktywne |
+| 7 | Pracownik | Hubert Lewandowski | `hubert.lewandowski@ecoenergy.dyspoflex.test` | `User1234!` | 1 | Aktywne |
+| 8 | Pracownik | Barbara Woźniak | `barbara.wozniak@ecoenergy.dyspoflex.test` | `User1234!` | 1 | Aktywne |
+| 9 | Pracownik | Jakub Jankowski | `jakub.jankowski@ecoenergy.dyspoflex.test` | `User1234!` | 1 | Aktywne |
+| 10 | Pracownik | Ewa Krawczyk | `ewa.krawczyk@ecoenergy.dyspoflex.test` | `User1234!` | 1 | Aktywne |
+| 11 | Pracownik | Łukasz Nowakowski | `lukasz.nowakowski@ecoenergy.dyspoflex.test` | `User1234!` | 1 | Aktywne |
+| 12 | Pracownik | Hanna Adamczyk | `hanna.adamczyk@ecoenergy.dyspoflex.test` | `User1234!` | 0.75 | Aktywne |
+| 13 | Pracownik | Michał Wieczorek | `michal.wieczorek@ecoenergy.dyspoflex.test` | `User1234!` | 0.75 | Aktywne |
+| 14 | Pracownik | Joanna Majewska | `joanna.majewska@ecoenergy.dyspoflex.test` | `User1234!` | 0.5 | Aktywne |
+| 15 | Pracownik | Oskar Wróbel | `oskar.wrobel@ecoenergy.dyspoflex.test` | `User1234!` | 0.5 | Aktywne |
+
+</details>
 
 ---
 

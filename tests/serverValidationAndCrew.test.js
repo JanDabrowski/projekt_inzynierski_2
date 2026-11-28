@@ -1,6 +1,7 @@
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
 const ScheduleValidator = require('../validators/ScheduleValidator');
+const adminRouter = require('../routers/admin');
 
 describe('Weryfikacja walidatora po stronie serwera i edycji pracowników', () => {
 
@@ -375,6 +376,67 @@ describe('Weryfikacja walidatora po stronie serwera i edycji pracowników', () =
 
         assert.equal(valAssign.canAssign, false, 'Nie można przypisać zmiany w dniu niedostępności zadeklarowanej przez admina');
         assert.ok(valAssign.errors.some(e => e.code === 'AVAILABILITY_CONFLICT'));
+    });
+
+    test('Automatyczny kreator grafiku respektuje dni otwarcia organizacji (np. Pn-Sob bez niedziel)', () => {
+        const { generateSchedulePlan, getOrganizationWorkingDays } = adminRouter;
+
+        assert.deepEqual(getOrganizationWorkingDays(null), [1, 2, 3, 4, 5]);
+        assert.deepEqual(
+            getOrganizationWorkingDays({ settings: { working_days: [1, 2, 3, 4, 5, 6] } }),
+            [1, 2, 3, 4, 5, 6]
+        );
+        assert.deepEqual(
+            getOrganizationWorkingDays({ settings: { working_days: [] } }),
+            []
+        );
+
+        const employees = Array.from({ length: 8 }, (_, idx) => ({
+            _id: `emp_${idx + 1}`,
+            name: `Pracownik ${idx + 1}`,
+            meta: { fte: 1.0, absences: [] },
+            avail: { days: {} }
+        }));
+
+        const orgShifts = [
+            { name: 'Poranna', start: '08:00', end: '16:00' }
+        ];
+
+        // Listopad 2026: niedziele to 1, 8, 15, 22, 29; soboty to 7, 14, 21, 28
+        // Nawet jeśli frontend prześle zapotrzebowanie = 1 na każdy dzień, niedziele muszą pozostać puste
+        const demandAllDays = Array.from({ length: 30 }, (_, i) => ({
+            day: i + 1,
+            shift_name: 'Poranna',
+            count: 1
+        }));
+
+        const plan = generateSchedulePlan({
+            month: 11,
+            year: 2026,
+            orgShifts,
+            workingDays: [1, 2, 3, 4, 5, 6], // Pn-Sob (niedziela 0 zamknięta)
+            employees,
+            demand: demandAllDays
+        });
+
+        const sundays = [1, 8, 15, 22, 29];
+        const saturdays = [7, 14, 21, 28];
+
+        sundays.forEach(sunDay => {
+            const dayEntry = plan.schedule.find(d => d.day === sunDay);
+            assert.ok(dayEntry, `Powinien istnieć wpis dla niedzieli ${sunDay}`);
+            assert.equal(dayEntry.shifts[0].demand, 0, `Niedziela ${sunDay} musi mieć zapotrzebowanie 0`);
+            assert.equal(dayEntry.shifts[0].assigned.length, 0, `Niedziela ${sunDay} nie może mieć przypisanych pracowników`);
+        });
+
+        saturdays.forEach(satDay => {
+            const dayEntry = plan.schedule.find(d => d.day === satDay);
+            assert.ok(dayEntry, `Powinien istnieć wpis dla soboty ${satDay}`);
+            assert.equal(dayEntry.shifts[0].demand, 1, `Sobota ${satDay} jest dniem otwarcia (demand=1)`);
+            assert.equal(dayEntry.shifts[0].assigned.length, 1, `Sobota ${satDay} powinna mieć obsadzoną zmianę`);
+        });
+
+        assert.equal(plan.unassignedShifts.some(u => sundays.includes(u.day)), false, 'Zamknięte niedziele nie mogą pojawiać się jako nieobsadzone braki');
     });
 
 });

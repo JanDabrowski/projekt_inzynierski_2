@@ -31,6 +31,7 @@
                     {{else}}
                     Organizacja: <strong>{{organization}}</strong>
                     {{/if}}
+                    | Dni otwarcia: <strong>{{workingDaysLabel}}</strong>
                     | Status: <span id="currentStatusBadge" style="font-weight: 700; text-transform: uppercase;">{{status}}</span>
                 </p>
             </div>
@@ -63,7 +64,7 @@
                     Zaproponuj grafik (automatyczne ułożenie)
                 </button>
                 <span style="font-size: 0.85rem; color: var(--text-secondary);">
-                    Algorytm uwzględnia ograniczenia prawne Kodeksu Pracy (odpoczynki, wymiar etatu, nieobecności) oraz deklarowaną dyspozycyjność.
+                    Algorytm uwzględnia dni otwarcia organizacji, ograniczenia prawne Kodeksu Pracy (odpoczynki, wymiar etatu, nieobecności) oraz deklarowaną dyspozycyjność.
                 </span>
             </div>
 
@@ -71,7 +72,7 @@
                 <label style="font-size: 0.85rem; color: var(--text-secondary);">Ustaw domyślne zapotrzebowanie:</label>
                 <input type="number" id="quickDemandCount" min="0" max="20" value="1" style="width: 50px; padding: 6px; text-align: center; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-secondary); color: var(--text-primary);">
                 <button type="button" id="applyQuickDemandBtn" class="preset-btn" style="padding: 6px 12px; font-size: 0.8rem; background: var(--primary); color: white; border: none; border-radius: 6px; cursor: pointer;">
-                    Ustaw na wszystkie dni
+                    Ustaw na dni robocze
                 </button>
             </div>
         </div>
@@ -79,7 +80,7 @@
         <!-- Days and Shifts Grid -->
         <div class="builder-grid" id="builderGrid">
             {{#each days}}
-            <div class="day-builder-card {{#if isWeekend}}is-weekend{{/if}}" data-day="{{day}}" data-date="{{date}}">
+            <div class="day-builder-card {{#if isWeekend}}is-weekend{{/if}} {{#unless isWorkingDay}}is-closed-day{{/unless}}" data-day="{{day}}" data-date="{{date}}" data-working-day="{{#if isWorkingDay}}true{{else}}false{{/if}}">
                 <div class="day-builder-top">
                     <div class="day-title-info">
                         <div class="day-number-badge">{{day}}</div>
@@ -89,6 +90,9 @@
                             {{#if isWeekend}}
                             <span style="font-size: 0.7rem; background: rgba(245, 158, 11, 0.2); color: var(--warning-text); font-weight: 700; padding: 2px 6px; border-radius: 4px; margin-left: 6px;">WEEKEND</span>
                             {{/if}}
+                            {{#unless isWorkingDay}}
+                            <span class="closed-day-badge">NIECZYNNE</span>
+                            {{/unless}}
                         </div>
                     </div>
                     <div class="day-alerts-container" id="dayAlerts-{{day}}">
@@ -107,7 +111,7 @@
                         <!-- Demand for this shift on this day -->
                         <div class="demand-input-row">
                             <span>Wymagane osób:</span>
-                            <input type="number" min="0" max="50" value="1" class="demand-input day-shift-demand" data-day="{{../day}}" data-shift="{{name}}">
+                            <input type="number" min="0" max="50" value="{{#if ../isWorkingDay}}1{{else}}0{{/if}}" class="demand-input day-shift-demand" data-day="{{../day}}" data-shift="{{name}}">
                         </div>
 
                         <!-- Assigned users container -->
@@ -444,11 +448,14 @@
                 renderAllAssigned();
             };
 
-            // Quick Demand set
+            // Quick Demand set (tylko dni otwarcia organizacji; dni nieczynne pozostają na 0)
             document.getElementById('applyQuickDemandBtn')?.addEventListener('click', () => {
                 const val = parseInt(document.getElementById('quickDemandCount').value, 10) || 0;
-                document.querySelectorAll('.day-shift-demand').forEach(input => {
-                    input.value = val;
+                document.querySelectorAll('.day-builder-card').forEach(card => {
+                    const isOpen = card.dataset.workingDay === 'true';
+                    card.querySelectorAll('.day-shift-demand').forEach(input => {
+                        input.value = isOpen ? val : 0;
+                    });
                 });
             });
 
@@ -895,6 +902,10 @@
                                 dayItem.shifts.forEach(s => {
                                     const key = `${dayItem.day}_${s.shift_name}`;
                                     assignedMap.set(key, s.assigned || []);
+                                    const input = document.querySelector(`.day-shift-demand[data-day="${dayItem.day}"][data-shift="${s.shift_name}"]`);
+                                    if (input && typeof s.demand !== 'undefined') {
+                                        input.value = s.demand;
+                                    }
                                 });
                             }
                         });

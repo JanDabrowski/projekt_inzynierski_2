@@ -331,6 +331,171 @@ const POLISH_MONTHS = [
 ];
 const POLISH_DAYS_SHORT = ['Nd', 'Pn', 'Wt', 'Śr', 'Czw', 'Pt', 'Sob'];
 const POLISH_DAYS_FULL = ['Niedziela', 'Poniedziałek', 'Wtorek', 'Środa', 'Czwartek', 'Piątek', 'Sobota'];
+const ORDERED_WEEKDAYS = [1, 2, 3, 4, 5, 6, 0];
+
+function getOrganizationWorkingDays(org) {
+    if (org && org.settings && Array.isArray(org.settings.working_days)) {
+        return org.settings.working_days
+            .map(Number)
+            .filter(d => Number.isInteger(d) && d >= 0 && d <= 6);
+    }
+    return [1, 2, 3, 4, 5];
+}
+
+function generateSchedulePlan({ month, year, orgShifts = [], workingDays, employees = [], demand = [] }) {
+    const monthNum = parseInt(month, 10);
+    const yearNum = parseInt(year, 10);
+    const daysInMonth = new Date(yearNum, monthNum, 0).getDate();
+    const pad = (n) => String(n).padStart(2, '0');
+
+    const normalizedWorkingDays = Array.isArray(workingDays)
+        ? workingDays.map(Number).filter(d => Number.isInteger(d) && d >= 0 && d <= 6)
+        : [1, 2, 3, 4, 5];
+    const workingDaysSet = new Set(normalizedWorkingDays);
+
+    const demandMap = new Map();
+    if (Array.isArray(demand)) {
+        demand.forEach(d => {
+            demandMap.set(`${d.day}_${d.shift_name}`, parseInt(d.count, 10) || 0);
+        });
+    }
+
+    const workHours = {};
+    employees.forEach(e => { workHours[String(e._id)] = 0; });
+
+    const unassignedShifts = [];
+    const disqualifiedReasons = [];
+    let totalDemandCount = 0;
+    let totalAssignedCount = 0;
+
+    const schedule = [];
+
+    for (let d = 1; d <= daysInMonth; d++) {
+        const dateStr = `${yearNum}-${pad(monthNum)}-${pad(d)}`;
+        const jsDay = new Date(yearNum, monthNum - 1, d).getDay();
+        const isWorkingDay = workingDaysSet.has(jsDay);
+        const dayAssignedUsers = new Set();
+        const dayShifts = [];
+
+        for (const shift of orgShifts) {
+            const shiftName = shift.name;
+            const shiftStart = shift.start;
+            const shiftEnd = shift.end;
+
+            const demandKey = `${d}_${shiftName}`;
+            const demandCount = isWorkingDay
+                ? (demandMap.has(demandKey) ? demandMap.get(demandKey) : 1)
+                : 0;
+            totalDemandCount += demandCount;
+
+            const shiftObj = {
+                shift_name: shiftName,
+                name: shiftName,
+                start: shiftStart,
+                end: shiftEnd,
+                demand: demandCount,
+                assigned: []
+            };
+
+            if (demandCount > 0) {
+                const validCandidates = [];
+
+                for (const emp of employees) {
+                    const empIdStr = String(emp._id);
+                    if (dayAssignedUsers.has(empIdStr)) {
+                        continue;
+                    }
+
+                    const val = ScheduleValidator.validateShiftAssignment({
+                        month: monthNum,
+                        year: yearNum,
+                        schedule: schedule,
+                        employees: employees,
+                        day: d,
+                        shift: shiftObj,
+                        userId: emp._id
+                    });
+
+                    if (!val.canAssign) {
+                        disqualifiedReasons.push({
+                            day: d,
+                            date: dateStr,
+                            shiftName: shiftName,
+                            employeeName: emp.name,
+                            reason: val.errors[0].message
+                        });
+                        continue;
+                    }
+
+                    let score = 20;
+                    if (emp.avail && emp.avail.days && emp.avail.days[d]) {
+                        const dInfo = emp.avail.days[d];
+                        if (dInfo.status === 'shift' && dInfo.shift_name === shiftName) {
+                            score = 100;
+                        } else if (dInfo.status === 'available') {
+                            score = 80;
+                        } else if (dInfo.status === 'custom') {
+                            score = 60;
+                        }
+                    }
+
+                    validCandidates.push({
+                        emp: emp,
+                        score: score,
+                        currentHours: workHours[empIdStr] || 0
+                    });
+                }
+
+                validCandidates.sort((a, b) => {
+                    if (b.score !== a.score) return b.score - a.score;
+                    return a.currentHours - b.currentHours;
+                });
+
+                const selected = validCandidates.slice(0, demandCount);
+                const parsedShift = ScheduleValidator.parseShiftTimes(dateStr, shiftStart, shiftEnd);
+
+                selected.forEach(c => {
+                    const empIdStr = String(c.emp._id);
+                    shiftObj.assigned.push({
+                        user_id: c.emp._id,
+                        name: c.emp.name
+                    });
+                    dayAssignedUsers.add(empIdStr);
+                    workHours[empIdStr] = (workHours[empIdStr] || 0) + parsedShift.durationHours;
+                    totalAssignedCount++;
+                });
+
+                if (shiftObj.assigned.length < demandCount) {
+                    unassignedShifts.push({
+                        day: d,
+                        date: dateStr,
+                        shiftName: shiftName,
+                        required: demandCount,
+                        assigned: shiftObj.assigned.length,
+                        missing: demandCount - shiftObj.assigned.length
+                    });
+                }
+            }
+
+            dayShifts.push(shiftObj);
+        }
+
+        schedule.push({
+            day: d,
+            date: dateStr,
+            shifts: dayShifts
+        });
+    }
+
+    return {
+        schedule,
+        unassignedShifts,
+        disqualifiedReasons,
+        totalDemand: totalDemandCount,
+        assignedTotal: totalAssignedCount,
+        workingDays: normalizedWorkingDays
+    };
+}
 
 // Helper do pobrania pracowników i ich deklaracji dla organizacji z uwzględnieniem administratora globalnego
 async function getOrganizationEmployeesWithAvailability(orgName, month, year, optionsOrUser = {}) {
@@ -586,6 +751,13 @@ router.get("/admin/grafiki/kreator", authenticateToken, async (req, res) => {
             ? org.settings.shifts
             : (org && org.settings && Array.isArray(org.settings.shifts)) ? org.settings.shifts : [];
 
+        const workingDays = getOrganizationWorkingDays(org);
+        const workingDaysSet = new Set(workingDays);
+        const workingDaysLabel = ORDERED_WEEKDAYS
+            .filter(d => workingDaysSet.has(d))
+            .map(d => POLISH_DAYS_SHORT[d])
+            .join(', ') || 'Brak dni roboczych';
+
         // Employees with availabilities (including global admin if submitted to global or already assigned)
         const employeeList = await getOrganizationEmployeesWithAvailability(orgName, month, year, {
             currentUser: req.user,
@@ -601,9 +773,11 @@ router.get("/admin/grafiki/kreator", authenticateToken, async (req, res) => {
             daysList.push({
                 day: d,
                 date: `${year}-${String(month).padStart(2, '0')}-${String(d).padStart(2, '0')}`,
+                dayOfWeek: jsDay,
                 dayOfWeekName: POLISH_DAYS_FULL[jsDay],
                 dayOfWeekShort: POLISH_DAYS_SHORT[jsDay],
-                isWeekend: jsDay === 0 || jsDay === 6
+                isWeekend: jsDay === 0 || jsDay === 6,
+                isWorkingDay: workingDaysSet.has(jsDay)
             });
         }
 
@@ -619,6 +793,8 @@ router.get("/admin/grafiki/kreator", authenticateToken, async (req, res) => {
             monthName: POLISH_MONTHS[month - 1],
             year: year,
             days: daysList,
+            workingDays: workingDays,
+            workingDaysLabel: workingDaysLabel,
             shifts: shifts,
             employees: employeeList,
             existingSchedule: existingSchedule,
@@ -715,150 +891,25 @@ router.post("/admin/grafiki/generuj", authenticateToken, async (req, res) => {
             org = await Organization.findOne({ name: orgName }).lean();
         }
         const orgShifts = (org && org.settings && Array.isArray(org.settings.shifts)) ? org.settings.shifts : [];
+        const workingDays = getOrganizationWorkingDays(org);
 
-        const daysInMonth = new Date(parseInt(year, 10), parseInt(month, 10), 0).getDate();
-        const pad = (n) => String(n).padStart(2, '0');
-
-        const demandMap = new Map();
-        if (Array.isArray(demand)) {
-            demand.forEach(d => {
-                demandMap.set(`${d.day}_${d.shift_name}`, parseInt(d.count, 10) || 0);
-            });
-        }
-
-        const workHours = {};
-        employees.forEach(e => { workHours[String(e._id)] = 0; });
-
-        const unassignedShifts = [];
-        const disqualifiedReasons = [];
-        let totalDemandCount = 0;
-        let totalAssignedCount = 0;
-
-        const schedule = [];
-
-        for (let d = 1; d <= daysInMonth; d++) {
-            const dateStr = `${year}-${pad(month)}-${pad(d)}`;
-            const dayAssignedUsers = new Set();
-            const dayShifts = [];
-
-            for (const shift of orgShifts) {
-                const shiftName = shift.name;
-                const shiftStart = shift.start;
-                const shiftEnd = shift.end;
-
-                const demandKey = `${d}_${shiftName}`;
-                const demandCount = demandMap.has(demandKey) ? demandMap.get(demandKey) : 1;
-                totalDemandCount += demandCount;
-
-                const shiftObj = {
-                    shift_name: shiftName,
-                    name: shiftName,
-                    start: shiftStart,
-                    end: shiftEnd,
-                    demand: demandCount,
-                    assigned: []
-                };
-
-                if (demandCount > 0) {
-                    const validCandidates = [];
-
-                    for (const emp of employees) {
-                        const empIdStr = String(emp._id);
-                        if (dayAssignedUsers.has(empIdStr)) {
-                            continue;
-                        }
-
-                        // Sprawdzenie walidatorem serwerowym
-                        const val = ScheduleValidator.validateShiftAssignment({
-                            month: parseInt(month, 10),
-                            year: parseInt(year, 10),
-                            schedule: schedule,
-                            employees: employees,
-                            day: d,
-                            shift: shiftObj,
-                            userId: emp._id
-                        });
-
-                        if (!val.canAssign) {
-                            disqualifiedReasons.push({
-                                day: d,
-                                date: dateStr,
-                                shiftName: shiftName,
-                                employeeName: emp.name,
-                                reason: val.errors[0].message
-                            });
-                            continue;
-                        }
-
-                        // Obliczenie preferencji pracownika
-                        let score = 20;
-                        if (emp.avail && emp.avail.days && emp.avail.days[d]) {
-                            const dInfo = emp.avail.days[d];
-                            if (dInfo.status === 'shift' && dInfo.shift_name === shiftName) {
-                                score = 100;
-                            } else if (dInfo.status === 'available') {
-                                score = 80;
-                            } else if (dInfo.status === 'custom') {
-                                score = 60;
-                            }
-                        }
-
-                        validCandidates.push({
-                            emp: emp,
-                            score: score,
-                            currentHours: workHours[empIdStr] || 0
-                        });
-                    }
-
-                    // Sortowanie: najwyższy score, najmniejsza liczba godzin
-                    validCandidates.sort((a, b) => {
-                        if (b.score !== a.score) return b.score - a.score;
-                        return a.currentHours - b.currentHours;
-                    });
-
-                    const selected = validCandidates.slice(0, demandCount);
-                    const parsedShift = ScheduleValidator.parseShiftTimes(dateStr, shiftStart, shiftEnd);
-
-                    selected.forEach(c => {
-                        const empIdStr = String(c.emp._id);
-                        shiftObj.assigned.push({
-                            user_id: c.emp._id,
-                            name: c.emp.name
-                        });
-                        dayAssignedUsers.add(empIdStr);
-                        workHours[empIdStr] = (workHours[empIdStr] || 0) + parsedShift.durationHours;
-                        totalAssignedCount++;
-                    });
-
-                    if (shiftObj.assigned.length < demandCount) {
-                        unassignedShifts.push({
-                            day: d,
-                            date: dateStr,
-                            shiftName: shiftName,
-                            required: demandCount,
-                            assigned: shiftObj.assigned.length,
-                            missing: demandCount - shiftObj.assigned.length
-                        });
-                    }
-                }
-
-                dayShifts.push(shiftObj);
-            }
-
-            schedule.push({
-                day: d,
-                date: dateStr,
-                shifts: dayShifts
-            });
-        }
+        const result = generateSchedulePlan({
+            month,
+            year,
+            orgShifts,
+            workingDays,
+            employees,
+            demand
+        });
 
         res.json({
             success: true,
-            schedule: schedule,
-            unassignedShifts: unassignedShifts,
-            disqualifiedReasons: disqualifiedReasons,
-            totalDemand: totalDemandCount,
-            assignedTotal: totalAssignedCount
+            schedule: result.schedule,
+            unassignedShifts: result.unassignedShifts,
+            disqualifiedReasons: result.disqualifiedReasons,
+            totalDemand: result.totalDemand,
+            assignedTotal: result.assignedTotal,
+            workingDays: result.workingDays
         });
     } catch (err) {
         console.error("Błąd generowania grafiku na serwerze:", err);
@@ -977,5 +1028,7 @@ router.get("/admin/grafiki/usun/:id", authenticateToken, async (req, res) => {
 });
 
 router.getOrganizationEmployeesWithAvailability = getOrganizationEmployeesWithAvailability;
+router.getOrganizationWorkingDays = getOrganizationWorkingDays;
+router.generateSchedulePlan = generateSchedulePlan;
 
 module.exports = router

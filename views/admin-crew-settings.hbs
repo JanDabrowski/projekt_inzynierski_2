@@ -10,10 +10,16 @@
                 <h1 class="crew-title">Załoga</h1>
                 <p class="crew-subtitle">Zarządzaj pracownikami w systemie</p>
             </div>
-            <a href="/reg" class="crew-add-btn">
-                <span class="material-symbols-rounded" aria-hidden="true">person_add</span>
-                Dodaj pracownika
-            </a>
+            <div style="display: flex; gap: 12px; align-items: center;">
+                <a href="/admin" onclick="return goBack('/admin')" class="crew-add-btn" style="background: #64748b;">
+                    <span class="material-symbols-rounded" aria-hidden="true">arrow_back</span>
+                    Wróć
+                </a>
+                <a href="/reg" class="crew-add-btn">
+                    <span class="material-symbols-rounded" aria-hidden="true">person_add</span>
+                    Dodaj pracownika
+                </a>
+            </div>
         </div>
 
         {{#if querySuccess}}

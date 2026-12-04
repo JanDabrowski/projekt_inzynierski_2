@@ -37,5 +37,66 @@
     </div>
     <script>
         document.getElementById('current-year').textContent = new Date().getFullYear();
+
+        (function () {
+            const STORAGE_KEY = 'dyspoflex_nav_history_v1';
+            const currentUrl = window.location.pathname + window.location.search;
+            const currentPath = window.location.pathname;
+
+            let state = { lastUrl: null, lastPath: null, backMap: {} };
+            try {
+                const raw = sessionStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (parsed && typeof parsed === 'object') {
+                        state = {
+                            lastUrl: parsed.lastUrl || null,
+                            lastPath: parsed.lastPath || null,
+                            backMap: (parsed.backMap && typeof parsed.backMap === 'object') ? parsed.backMap : {}
+                        };
+                    }
+                }
+            } catch (e) {}
+
+            // Jeśli poprzednia strona ma inny pathname niż obecna, zapamiętaj ją jako cel powrotu
+            if (state.lastUrl && state.lastPath && state.lastPath !== currentPath) {
+                state.backMap[currentPath] = state.lastUrl;
+            } else if (!state.backMap[currentPath] && document.referrer) {
+                try {
+                    const ref = new URL(document.referrer);
+                    if (ref.origin === window.location.origin && ref.pathname !== currentPath) {
+                        state.backMap[currentPath] = ref.pathname + ref.search;
+                    }
+                } catch (e) {}
+            }
+
+            state.lastUrl = currentUrl;
+            state.lastPath = currentPath;
+            try {
+                sessionStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            } catch (e) {}
+
+            window.goBack = function (fallbackUrl) {
+                try {
+                    if (document.referrer) {
+                        const ref = new URL(document.referrer);
+                        if (ref.origin === window.location.origin && ref.pathname !== currentPath && window.history.length > 1) {
+                            window.history.back();
+                            return false;
+                        }
+                    }
+                    if (state.backMap && state.backMap[currentPath]) {
+                        window.location.href = state.backMap[currentPath];
+                        return false;
+                    }
+                    if (!document.referrer && window.history.length > 1) {
+                        window.history.back();
+                        return false;
+                    }
+                } catch (e) {}
+                window.location.href = fallbackUrl || '/';
+                return false;
+            };
+        })();
     </script>
 </footer>

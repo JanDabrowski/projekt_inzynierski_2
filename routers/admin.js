@@ -164,7 +164,7 @@ router.post("/admin/crew/edit/:id", authenticateToken, async (req, res) => {
             if (Array.isArray(parsedAbs)) {
                 targetUser.meta.absences = parsedAbs;
             }
-        } catch (e) {}
+        } catch (e) { }
     }
 
     // Zmiana hasła przez administratora
@@ -195,14 +195,18 @@ router.get('/admin/crew/delete/:id', authenticateToken, async (req, res) => {
 })
 
 router.get("/admin/organizations/register", authenticateToken, (req, res) => {
-    if (req.user.role !== "admin" && req.user.organization !== 'global') {
+    if (req.user.role !== "admin") {
         return res.redirect("/")
+    }
+    if (req.user.organization !== 'global') {
+        return res.redirect("/admin")
     }
     res.render("reg-org", {
         title: "Rejestracja organizacji",
         user: req.user,
+        admin: req.user.role === 'admin',
         organization: req.user.organization,
-        superadmin: req.user.organization === 'global',
+        superadmin: true,
         icon: "/images/dyspoflex-ico.svg"
     })
 })
@@ -211,14 +215,19 @@ router.post('/admin/organizations/register', authenticateToken, async (req, res)
     if (req.user.role !== "admin") {
         return res.redirect("/")
     }
-    Organization.create({
+    if (req.user.organization !== 'global') {
+        return res.status(403).redirect("/admin")
+    }
+    await Organization.create({
         name: req.body.name,
         address: req.body.address,
-        zipCode: req.body.zipCode,
+        zip: req.body.zip || req.body.zipCode,
         city: req.body.city,
-        NIP: req.body.NIP,
+        state: req.body.state,
+        country: req.body.country,
+        tax_id: req.body.tax_id || req.body.NIP,
         settings: {
-            availability_to_days: parseInt(req.body.availability_to_days) || 14,
+            availability_to_days: parseInt(req.body.availability_to_days) || 15,
             shifts: [
                 { name: 'Poranna', start: '08:00', end: '16:00' }
             ]
@@ -231,18 +240,17 @@ router.get("/admin/organizations", authenticateToken, async (req, res) => {
     if (req.user.role !== "admin") {
         return res.redirect("/")
     }
-    let organizations;
-    if (req.user.organization === 'global') {
-        organizations = await Organization.find().lean()
-    } else {
-        organizations = await Organization.find({ name: req.user.organization }).lean()
+    if (req.user.organization !== 'global') {
+        return res.redirect("/admin")
     }
+    const organizations = await Organization.find().sort({ name: 1 }).lean()
     res.render("admin-org-settings", {
-        title: "Organizacja",
+        title: "Organizacje",
         icon: "/images/dyspoflex-ico.svg",
         user: req.user,
         organizations: organizations,
         admin: req.user.role === 'admin',
+        superadmin: true,
         organization: req.user.organization
 
     })
@@ -252,21 +260,28 @@ router.get("/admin/organization", authenticateToken, async (req, res) => {
     if (req.user.role !== "admin") {
         return res.redirect("/")
     }
+    if (req.user.organization === 'global') {
+        return res.redirect("/admin/organizations")
+    }
     const org = await Organization.findOne({ name: req.user.organization }).lean()
     if (org) {
         return res.redirect(`/admin/org/edit/${org._id}`)
     }
+    return res.redirect("/admin")
 })
 
 router.get("/admin/org/edit/:id", authenticateToken, async (req, res) => {
     if (req.user.role !== "admin") {
         return res.redirect("/")
     }
+    const isGlobalAdmin = req.user.organization === 'global';
     const org = await Organization.findById(req.params.id).lean()
-    //if (!org) return res.redirect('/admin/organizations')
+    if (!org) {
+        return res.redirect(isGlobalAdmin ? '/admin/organizations' : '/admin')
+    }
 
-    if (req.user.organization !== 'global' && req.user.organization !== org.name) {
-        return res.redirect('/admin/organizations')
+    if (!isGlobalAdmin && req.user.organization !== org.name) {
+        return res.redirect('/admin')
     }
     res.render("admin-org-edit", {
         title: "Edycja organizacji",
@@ -274,7 +289,7 @@ router.get("/admin/org/edit/:id", authenticateToken, async (req, res) => {
         user: req.user,
         admin: req.user.role === 'admin',
         organization: req.user.organization,
-        superadmin: req.user.organization === 'global',
+        superadmin: isGlobalAdmin,
         org: org
     })
 })
@@ -283,13 +298,14 @@ router.post("/admin/org/edit/:id", authenticateToken, async (req, res) => {
     if (req.user.role !== "admin") {
         return res.redirect("/")
     }
+    const isGlobalAdmin = req.user.organization === 'global';
     try {
         const orgId = req.params.id;
         const org = await Organization.findById(orgId);
-        if (!org) return res.redirect('/admin/organizations');
+        if (!org) return res.redirect(isGlobalAdmin ? '/admin/organizations' : '/admin');
 
-        if (req.user.organization !== 'global' && req.user.organization !== org.name) {
-            return res.redirect('/admin/organizations');
+        if (!isGlobalAdmin && req.user.organization !== org.name) {
+            return res.redirect('/admin');
         }
 
         org.name = req.body.name;
@@ -318,7 +334,7 @@ router.post("/admin/org/edit/:id", authenticateToken, async (req, res) => {
         }
 
         await org.save();
-        res.redirect('/admin/organizations');
+        res.redirect(isGlobalAdmin ? '/admin/organizations' : '/admin');
     } catch (err) {
         console.error(err);
         res.redirect('/admin/org/edit/' + req.params.id);
@@ -818,7 +834,7 @@ router.post("/admin/grafiki/waliduj-zmiane", authenticateToken, async (req, res)
             schedule: schedule,
             targetUserId: userId
         });
-        
+
         const result = ScheduleValidator.validateShiftAssignment({
             month: parseInt(month, 10),
             year: parseInt(year, 10),

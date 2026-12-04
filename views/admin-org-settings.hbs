@@ -10,10 +10,16 @@
                 <h1 class="crew-title">Organizacje</h1>
                 <p class="crew-subtitle">Zarządzaj organizacjami w systemie</p>
             </div>
-            <a href="/admin/organizations/register" class="crew-add-btn">
-                <span class="material-symbols-rounded" aria-hidden="true">person_add</span>
-                Dodaj organizację
-            </a>
+            <div style="display: flex; gap: 12px; align-items: center;">
+                <a href="/admin" onclick="return goBack('/admin')" class="crew-add-btn" style="background: #64748b;">
+                    <span class="material-symbols-rounded" aria-hidden="true">arrow_back</span>
+                    Wróć
+                </a>
+                <a href="/admin/organizations/register" class="crew-add-btn">
+                    <span class="material-symbols-rounded" aria-hidden="true">person_add</span>
+                    Dodaj organizację
+                </a>
+            </div>
         </div>
 
         <div class="crew-search-bar">

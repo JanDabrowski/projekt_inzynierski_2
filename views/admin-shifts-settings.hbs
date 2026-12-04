@@ -15,8 +15,8 @@
                 <p class="crew-subtitle">Organizacja: <strong>{{organization}}</strong>. Twórz nowe harmonogramy, przeglądaj dyspozycyjność załogi oraz archiwalne grafiki.</p>
             </div>
             <div style="display: flex; gap: 12px;">
-                <a href="/admin" class="crew-add-btn" style="background: #64748b;">
-                    Wróć do panelu
+                <a href="/admin" onclick="return goBack('/admin')" class="crew-add-btn" style="background: #64748b;">
+                    Wróć
                 </a>
                 <a href="/admin/grafiki/kreator?month={{selectedMonth}}&year={{selectedYear}}{{#if isGlobalAdmin}}&org={{organization}}{{/if}}" class="crew-add-btn">
                     + Przygotuj nowy grafik

@@ -66,6 +66,8 @@ router.get("/reg", authenticateToken, async (req, res, next) => {
         res.render("reg", {
             title: 'Rejestracja pracownika',
             user: req.user,
+            admin: req.user.role === 'admin',
+            isGlobalAdmin: req.user.organization === 'global',
             organizations: organizations,
             defaultOrganization: req.user.organization !== 'global' ? req.user.organization : '',
             icon: '/images/dyspoflex-ico.svg'
@@ -75,6 +77,8 @@ router.get("/reg", authenticateToken, async (req, res, next) => {
         res.render("reg", {
             title: 'Rejestracja pracownika',
             user: req.user,
+            admin: req.user.role === 'admin',
+            isGlobalAdmin: req.user.organization === 'global',
             organizations: [],
             error: 'Nie udało się pobrać listy organizacji.',
             icon: '/images/dyspoflex-ico.svg'
@@ -92,11 +96,14 @@ router.post("/reg", authenticateToken, async (req, res, next) => {
     };
 
     const organizationName = req.body.organization ? req.body.organization.trim() : '';
+    const isGlobalAdmin = req.user.organization === 'global';
     if (!organizationName) {
         const organizations = await fetchOrgs();
         return res.status(400).render('reg', {
             title: 'Rejestracja pracownika',
             user: req.user,
+            admin: req.user.role === 'admin',
+            isGlobalAdmin: isGlobalAdmin,
             organizations: organizations,
             formData: req.body,
             error: 'Proszę wybrać organizację z listy.',
@@ -110,6 +117,8 @@ router.post("/reg", authenticateToken, async (req, res, next) => {
         return res.status(400).render('reg', {
             title: 'Rejestracja pracownika',
             user: req.user,
+            admin: req.user.role === 'admin',
+            isGlobalAdmin: isGlobalAdmin,
             organizations: organizations,
             formData: req.body,
             error: 'Wybrana organizacja nie istnieje w systemie.',
@@ -125,6 +134,8 @@ router.post("/reg", authenticateToken, async (req, res, next) => {
         return res.status(400).render('reg', {
             title: 'Rejestracja pracownika',
             user: req.user,
+            admin: req.user.role === 'admin',
+            isGlobalAdmin: isGlobalAdmin,
             organizations: organizations,
             formData: req.body,
             error: 'Użytkownik o podanym adresie e-mail już istnieje.',
@@ -195,6 +206,8 @@ router.post("/reg", authenticateToken, async (req, res, next) => {
         res.render('reg', {
             title: 'Rejestracja pracownika',
             user: req.user,
+            admin: req.user.role === 'admin',
+            isGlobalAdmin: isGlobalAdmin,
             organizations: organizations,
             success: `Pracownik ${user.meta.first_name} ${user.meta.last_name} (${user.email}) został pomyślnie zarejestrowany i przypisany do organizacji "${user.organization}".`,
             icon: '/images/dyspoflex-ico.svg'
@@ -205,6 +218,8 @@ router.post("/reg", authenticateToken, async (req, res, next) => {
         res.status(500).render('reg', {
             title: 'Rejestracja pracownika',
             user: req.user,
+            admin: req.user.role === 'admin',
+            isGlobalAdmin: isGlobalAdmin,
             organizations: organizations,
             formData: req.body,
             error: 'Wystąpił nieoczekiwany błąd serwera podczas rejestracji.',

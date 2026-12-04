@@ -2,7 +2,7 @@ const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
 const ScheduleValidator = require('../validators/ScheduleValidator');
 
-describe('Weryfikacja zabezpieczeń prawnych grafików (KROK 7)', () => {
+describe('Weryfikacja zabezpieczeń prawnych grafików', () => {
 
     const createSampleEmployee = (overrides = {}) => ({
         _id: 'emp_1',

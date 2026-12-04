@@ -1,9 +1,3 @@
-/**
- * ScheduleValidator.js
- * Moduł walidacji grafiku pracy zgodny z Kodeksem Pracy w Polsce.
- * Obsługuje podstawowy system czasu pracy i 1-miesięczny okres rozliczeniowy.
- * Działa zarówno po stronie backendu (Node.js), jak i w przeglądarce (window.ScheduleValidator).
- */
 (function (root, factory) {
     if (typeof module === 'object' && module.exports) {
         module.exports = factory();

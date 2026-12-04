@@ -25,6 +25,7 @@
                 </div>
             </a>
 
+            {{#unless superadmin}}
             <a href="/admin/organization" class="admin-card" id="admin-group-settings">
                 <img class="admin-card-bg" src="/images/organization-button.jpg" alt="">
                 <div class="admin-card-overlay"></div>
@@ -33,6 +34,7 @@
                     Zarządzaj organizacją
                 </div>
             </a>
+            {{/unless}}
 
             <a href="/admin/grafiki" class="admin-card" id="admin-shift-settings">
                 <img class="admin-card-bg" src="/images/shifts-button.jpg" alt="">

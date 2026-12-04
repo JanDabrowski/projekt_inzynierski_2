@@ -37,10 +37,10 @@ app.use(cookieParser());
 app.use(express.json());
 app.use(bodyParser.urlencoded({ extended: true }));
 hbs.registerPartials(path.join(__dirname, 'views', 'partials'))
-hbs.registerHelper('json', function(context) {
+hbs.registerHelper('json', function (context) {
     return JSON.stringify(context);
 });
-hbs.registerHelper('eq', function(a, b) {
+hbs.registerHelper('eq', function (a, b) {
     return a === b;
 });
 

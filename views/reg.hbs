@@ -7,9 +7,9 @@
     <main class="main-container" id="reg-page-main">
         <div class="reg-container">
             <div class="reg-header-box">
-                <a href="/admin/crew" class="reg-back-link">
+                <a href="/admin/crew" onclick="return goBack('/admin/crew')" class="reg-back-link">
                     <span class="material-symbols-rounded" aria-hidden="true" style="font-size:18px">arrow_back</span>
-                    Wróć do załogi
+                    Wróć
                 </a>
                 <h1 class="reg-title">Zarejestruj pracownika</h1>
                 <p class="reg-subtitle">Wypełnij formularz, aby utworzyć konto pracownika i przypisać go do wybranej organizacji</p>
@@ -109,7 +109,9 @@
                         {{else}}
                             <div class="org-dropdown-no-data">
                                 <span>Brak organizacji w systemie.</span>
+                                {{#if isGlobalAdmin}}
                                 <a href="/admin/organizations/register">Zarejestruj pierwszą organizację &rarr;</a>
+                                {{/if}}
                             </div>
                         {{/if}}
                     </div>

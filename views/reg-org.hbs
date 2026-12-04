@@ -6,7 +6,13 @@
     {{> header}}
     <main class="main-container" id="reg-page-main">
         <div class="reg-container">
-            <h1 class="reg-title">Zarejestruj organizację</h1>
+            <div class="reg-header-box">
+                <a href="/admin/organizations" onclick="return goBack('/admin/organizations')" class="reg-back-link">
+                    <span class="material-symbols-rounded" aria-hidden="true" style="font-size:18px">arrow_back</span>
+                    Wróć
+                </a>
+                <h1 class="reg-title">Zarejestruj organizację</h1>
+            </div>
             <form class="reg-form" action="/admin/organizations/register" method="post">
                 {{#if error}}
                 <p class="error">{{error}}</p>

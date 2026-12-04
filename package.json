@@ -11,17 +11,13 @@
   "author": "Jan Dąbrowski",
   "license": "ISC",
   "dependencies": {
-    "bcrpyt": "^2.0.0",
     "bcrypt": "^6.0.0",
     "body-parser": "^2.2.2",
     "cookie-parser": "^1.4.7",
     "express.js": "^1.0.0",
-    "fs": "^0.0.1-security",
     "hbs": "^4.2.0",
-    "https": "^1.0.0",
     "jsonwebtoken": "^9.0.3",
     "mongoose": "^9.3.3",
-    "path": "^0.12.7",
     "resend": "^6.12.4"
   }
 }

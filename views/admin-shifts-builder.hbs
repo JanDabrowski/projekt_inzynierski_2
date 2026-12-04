@@ -3,7 +3,6 @@
 
 <head>
     {{> head}}
-    <script src="/js/scheduleValidator.js"></script>
 </head>
 
 <body>
@@ -359,16 +358,27 @@
             return schedulePayload;
         }
 
-        // Validation Status update
-        function updateValidationStatus() {
-            if (!window.ScheduleValidator) return;
+        // Validation Status update (serwerowa walidacja KP)
+        async function updateValidationStatus() {
             const schedulePayload = buildCurrentSchedulePayload();
-            const res = window.ScheduleValidator.validateSchedule({
-                month: month,
-                year: year,
-                schedule: schedulePayload,
-                employees: employees
-            });
+            let res;
+            try {
+                const srvRes = await fetch('/admin/grafiki/waliduj', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        month: month,
+                        year: year,
+                        schedule: schedulePayload,
+                        organization: organization
+                    })
+                });
+                res = await srvRes.json();
+                if (!res || !res.success) return null;
+            } catch (e) {
+                console.warn('Błąd walidacji serwerowej:', e);
+                return null;
+            }
 
             // Update toolbar buttons & badges
             const errBadge = document.getElementById('badgeErrorCount');
@@ -496,15 +506,15 @@
         let modalDay = null;
         let modalShift = null;
 
-        window.openAssignModal = function (day, shiftName) {
+        window.openAssignModal = async function (day, shiftName) {
             modalDay = day;
             modalShift = shiftName;
             document.getElementById('modalAssignTitle').textContent = `Dzień ${day} — Zmiana ${shiftName}`;
             const candidatesContainer = document.getElementById('candidatesList');
-            candidatesContainer.innerHTML = '';
+            candidatesContainer.innerHTML = '<div style="padding:16px;color:var(--text-secondary);">Sprawdzanie dostępności i wymogów Kodeksu Pracy...</div>';
+            document.getElementById('assignModal').classList.add('open');
 
             const key = `${day}_${shiftName}`;
-            const currentAssigned = assignedMap.get(key) || [];
             const currentSchedule = buildCurrentSchedulePayload();
 
             // Find slot details
@@ -517,47 +527,40 @@
                 end: slot ? slot.dataset.end : '16:00'
             };
 
-            employees.forEach(emp => {
-                const isAlreadyOnThisShift = currentAssigned.some(a => String(a.user_id) === String(emp._id));
-                if (isAlreadyOnThisShift) return;
-
-                // Walidacja przypisania dla tego kandydata przez ScheduleValidator
-                const valRes = window.ScheduleValidator.validateShiftAssignment({
-                    month: month,
-                    year: year,
-                    schedule: currentSchedule,
-                    employees: employees,
-                    day: day,
-                    shift: shiftObj,
-                    userId: emp._id
+            let candidates = [];
+            try {
+                const resp = await fetch('/admin/grafiki/kandydaci', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        month: month,
+                        year: year,
+                        schedule: currentSchedule,
+                        day: day,
+                        shift: shiftObj,
+                        organization: organization
+                    })
                 });
-
-                // Availability info
-                let availStatus = 'Brak deklaracji';
-                let tagClass = 'available';
-                let note = '';
-
-                if (emp.avail && emp.avail.days && emp.avail.days[day]) {
-                    const dInfo = emp.avail.days[day];
-                    note = dInfo.note ? `("${dInfo.note}")` : '';
-                    if (dInfo.status === 'shift' && dInfo.shift_name === shiftName) {
-                        availStatus = `Preferuje tę zmianę ${note}`;
-                        tagClass = 'preferred';
-                    } else if (dInfo.status === 'available') {
-                        availStatus = `Dostępny cały dzień ${note}`;
-                        tagClass = 'available';
-                    } else if (dInfo.status === 'custom') {
-                        availStatus = `Własne: ${dInfo.time_start}-${dInfo.time_end} ${note}`;
-                        tagClass = 'available';
-                    } else if (dInfo.status === 'unavailable') {
-                        availStatus = `Zadeklarował wolne! ${note}`;
-                        tagClass = 'off';
-                    }
+                const data = await resp.json();
+                if (!data.success) {
+                    candidatesContainer.innerHTML = `<div style="padding:16px;color:var(--danger);">${data.error || 'Błąd pobierania kandydatów.'}</div>`;
+                    return;
                 }
+                candidates = data.candidates || [];
+            } catch (e) {
+                console.error('Błąd pobierania kandydatów:', e);
+                candidatesContainer.innerHTML = '<div style="padding:16px;color:var(--danger);">Wystąpił błąd połączenia z serwerem.</div>';
+                return;
+            }
 
-                const isIllegal = !valRes.canAssign;
-                const primaryError = isIllegal ? valRes.errors[0].message : null;
-                const primaryWarning = (valRes.warnings.length > 0) ? valRes.warnings[0].message : null;
+            candidatesContainer.innerHTML = '';
+
+            candidates.forEach(emp => {
+                const availStatus = emp.availStatus || 'Brak deklaracji';
+                const tagClass = emp.tagClass || 'available';
+                const isIllegal = !emp.canAssign;
+                const primaryError = isIllegal && emp.errors && emp.errors[0] ? emp.errors[0].message : null;
+                const primaryWarning = (emp.warnings && emp.warnings.length > 0) ? emp.warnings[0].message : null;
 
                 const row = document.createElement('div');
                 row.className = `user-candidate-row ${isIllegal ? 'candidate-illegal' : ''}`;
@@ -575,7 +578,7 @@
                 row.innerHTML = `
                         <div>
                             <strong>${emp.name}</strong>
-                            <div style="font-size: 0.8rem; color: var(--text-tertiary);">${emp.email} (etat: ${emp.fte || emp.meta?.fte || 1.0})</div>
+                            <div style="font-size: 0.8rem; color: var(--text-tertiary);">${emp.email} (etat: ${emp.fte || 1.0})</div>
                         </div>
                         <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end;">
                             ${badgeHtml}
@@ -586,23 +589,7 @@
                     `;
 
                 row.addEventListener('click', async () => {
-                    // 1. Sprawdzenie walidatorem lokalnym
-                    const checkAgain = window.ScheduleValidator.validateShiftAssignment({
-                        month: month,
-                        year: year,
-                        schedule: buildCurrentSchedulePayload(),
-                        employees: employees,
-                        day: day,
-                        shift: shiftObj,
-                        userId: emp._id
-                    });
-
-                    if (!checkAgain.canAssign) {
-                        showErrorAlert(checkAgain.errors[0].message, checkAgain.errors);
-                        return;
-                    }
-
-                    // 2. Walidacja po stronie serwera (by nie można było jej obejść)
+                    let srvData = null;
                     try {
                         const srvRes = await fetch('/admin/grafiki/waliduj-zmiane', {
                             method: 'POST',
@@ -617,24 +604,29 @@
                                 organization: organization
                             })
                         });
-                        const srvData = await srvRes.json();
+                        srvData = await srvRes.json();
+                        if (!srvRes.ok || !srvData.success) {
+                            showToast(srvData.error || 'Błąd walidacji po stronie serwera.', 'error');
+                            return;
+                        }
                         if (!srvData.canAssign) {
                             showErrorAlert(srvData.errors[0].message, srvData.errors);
                             return;
                         }
                     } catch (e) {
                         console.warn("Błąd sprawdzania serwerowego:", e);
+                        showToast('Wystąpił błąd połączenia z serwerem.', 'error');
+                        return;
                     }
 
-                    // Brak błędów krytycznych - pozwól przypisać zmianę
                     const list = assignedMap.get(key) || [];
                     list.push({ user_id: emp._id, name: emp.name });
                     assignedMap.set(key, list);
                     renderAllAssigned();
                     closeAssignModal();
 
-                    if (checkAgain.warnings.length > 0) {
-                        showToast(`Przypisano z uwagą: ${checkAgain.warnings[0].message}`, 'warning');
+                    if (srvData.warnings && srvData.warnings.length > 0) {
+                        showToast(`Przypisano z uwagą: ${srvData.warnings[0].message}`, 'warning');
                     } else {
                         showToast(`Przypisano pracownika: ${emp.name}`, 'success');
                     }
@@ -642,8 +634,6 @@
 
                 candidatesContainer.appendChild(row);
             });
-
-            document.getElementById('assignModal').classList.add('open');
         };
 
         window.closeAssignModal = function () {
@@ -768,11 +758,11 @@
         };
 
         // Full validation report modal
-        window.openValidationReportModal = function () {
+        window.openValidationReportModal = async function () {
             const contentEl = document.getElementById('validationReportContent');
             if (!contentEl) return;
 
-            const res = updateValidationStatus();
+            const res = await updateValidationStatus();
             if (!res) return;
 
             let statsGrid = `
@@ -984,30 +974,38 @@
                 });
             });
 
-            // Walidacja pełnego grafiku na frontendzie przed wysłaniem
-            if (window.ScheduleValidator) {
-                const valRes = window.ScheduleValidator.validateSchedule({
-                    month: month,
-                    year: year,
-                    schedule: schedulePayload,
-                    employees: employees
+            // Walidacja pełnego grafiku po stronie serwera przed zapisem/publikacją
+            try {
+                const valResResp = await fetch('/admin/grafiki/waliduj', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        month: month,
+                        year: year,
+                        schedule: schedulePayload,
+                        organization: organization
+                    })
                 });
-
-                if (valRes.hasErrors) {
-                    showErrorAlert(
-                        targetStatus === 'published'
-                            ? "Nie można opublikować grafiku pracownikom, ponieważ zawiera naruszenia przepisów Kodeksu Pracy."
-                            : "Grafik zawiera krytyczne błędy prawne uniemożliwiające zapis.",
-                        valRes.errors
-                    );
-                    return;
-                }
-
-                if (valRes.hasWarnings && targetStatus === 'published') {
-                    if (!confirm(`Grafik zawiera ${valRes.warnings.length} ostrzeżeń prawnych (np. praca w niedzielę lub święto wymagająca innego dnia wolnego). Czy na pewno chcesz kontynuować publikację?`)) {
+                const valRes = await valResResp.json();
+                if (valRes && valRes.success) {
+                    if (valRes.hasErrors) {
+                        showErrorAlert(
+                            targetStatus === 'published'
+                                ? "Nie można opublikować grafiku pracownikom, ponieważ zawiera naruszenia przepisów Kodeksu Pracy."
+                                : "Grafik zawiera krytyczne błędy prawne uniemożliwiające zapis.",
+                            valRes.errors
+                        );
                         return;
                     }
+
+                    if (valRes.hasWarnings && targetStatus === 'published') {
+                        if (!confirm(`Grafik zawiera ${valRes.warnings.length} ostrzeżeń prawnych (np. praca w niedzielę lub święto wymagająca innego dnia wolnego). Czy na pewno chcesz kontynuować publikację?`)) {
+                            return;
+                        }
+                    }
                 }
+            } catch (e) {
+                console.warn('Błąd wstępnej walidacji serwerowej:', e);
             }
 
             try {

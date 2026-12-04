@@ -43,21 +43,24 @@ Dyspoflex to aplikacja webowa stworzona jako projekt inżynierski, służąca do
 ```
 ┌─────────────┐     ┌──────────────┐     ┌───────────┐
 │   Klient    │────▶│  Express.js  │────▶│  MongoDB  │
-│  (Przegl.)  │◀────│  Port 443    │◀────│ Port 27017│
+│  (Przegl.)  │◀────│  Port 3000   │◀────│ Port 27017│
 └─────────────┘     └──────────────┘     └───────────┘
                            │
-                    ┌──────┴──────┐
-                    │  Middleware  │
-                    ├─────────────┤
-                    │ JWT Auth    │
-                    │ Email       │
-                    └─────────────┘
+              ┌────────────┴────────────┐
+              ▼                         ▼
+       ┌─────────────┐           ┌──────────────┐
+       │  Middleware │           │  Walidator   │
+       ├─────────────┤           ├──────────────┤
+       │ JWT Auth    │           │ Kodeks Pracy │
+       │ Email       │           │ (serwerowy)  │
+       └─────────────┘           └──────────────┘
 ```
 
-Aplikacja korzysta z wzorca **MVC** (Model-View-Controller):
-- **Model** — schemat Mongoose (`db.js`)
+Aplikacja korzysta z architektury warstwowej opartej o wzorzec **MVC**:
+- **Model** — schematy Mongoose (`db.js`: `User`, `Organization`, `Shifts`, `Availability`)
 - **View** — szablony Handlebars (`views/`)
-- **Controller** — routery Express (`routers/`)
+- **Controller** — routery Express (`routers/user.js`, `routers/admin.js`, `routers/planner.js`)
+- **Validator** — serwerowy moduł walidacji reguł Kodeksu Pracy i dyspozycyjności (`validators/ScheduleValidator.js`)
 
 ---
 
@@ -371,10 +374,10 @@ Wszystkie konta testowe są **aktywne** (`is_verified: true`). Do każdej z 10 o
 |---|---|---|
 | `DB_HOST` | Host bazy MongoDB | `localhost` |
 | `DB_PORT` | Port bazy MongoDB | `27017` |
-| `DB_NAME` | Nazwa bazy danych | `dyspoflex_db` |
-| `APP_PORT` | Port aplikacji | `443` |
-| `ACCESS_TOKEN_SECRET` | Klucz JWT | `secret` |
-| `NODE_ENV` | Środowisko | `development` |
+| `DB_NAME` | Nazwa bazy danych | `test` (zalecane `dyspoflex_db`) |
+| `APP_PORT` | Port aplikacji | `3000` (w prod HTTPS np. `443`) |
+| `ACCESS_TOKEN_SECRET` | Klucz podpisu JWT | - |
+| `NODE_ENV` | Środowisko (`development` / `production`) | - |
 | `RESEND_API_KEY` | Klucz API Resend | - |
 
 ---
@@ -383,58 +386,71 @@ Wszystkie konta testowe są **aktywne** (`is_verified: true`). Do każdej z 10 o
 
 ```
 dyspoflex/
-├── index.js                    # Punkt wejścia aplikacji
-├── config.js                   # Konfiguracja (env vars)
-├── db.js                       # Połączenie z MongoDB i modele
-├── Dockerfile                  # Obraz Docker (Node 20 Alpine)
-├── docker-compose.yml          # Orchestracja kontenerów
+├── index.js                      # Punkt wejścia aplikacji, routing, dashboard
+├── config.js                     # Konfiguracja (zmienne środowiskowe)
+├── db.js                         # Połączenie z MongoDB i schematy Mongoose
+├── seed.js                       # Generator danych testowych (10 organizacji, 150 kont)
+├── Dockerfile                    # Obraz Docker (Node 20 Alpine)
+├── docker-compose.yml            # Orkiestracja kontenerów (app + mongo)
 │
 ├── middleware/
-│   ├── jwt.js                  # Autoryzacja JWT + odświeżanie tokenów
-│   └── email.js                # Wysyłanie e-maili (Resend API)
+│   ├── jwt.js                    # Autoryzacja JWT + sliding session (15 min)
+│   └── email.js                  # Wysyłanie e-maili (Resend API)
+│
+├── validators/
+│   └── ScheduleValidator.js      # Serwerowa walidacja KP, świąt, norm i dyspozycyjności
 │
 ├── routers/
-│   ├── user.js                 # Logowanie, rejestracja, hasła
-│   ├── admin.js                # Panel administracyjny
-│   └── planner.js              # Planowanie grafików
+│   ├── user.js                   # Logowanie, rejestracja, hasła, dyspozycyjność
+│   ├── admin.js                  # Panel admina, zarządzanie załogą i organizacjami
+│   └── planner.js                # Grafiki, kreator, generator automatyczny, walidacja
 │
 ├── views/
 │   ├── partials/
-│   │   ├── head.hbs            # Meta tagi, style
-│   │   ├── header.hbs          # Nawigacja + menu boczne
-│   │   └── footer.hbs          # Stopka
-│   ├── login.hbs               # Strona logowania
-│   ├── reg.hbs                 # Formularz rejestracji pracownika
-│   ├── admin.hbs               # Panel administracyjny (dashboard)
-│   ├── admin-crew-settings.hbs # Zarządzanie załogą
-│   ├── admin-org-settings.hbs  # Zarządzanie organizacjami
-│   ├── admin-shifts-settings.hbs # Zarządzanie grafikami
-│   ├── forgot-password.hbs     # Odzyskiwanie hasła
-│   ├── reset-password.hbs      # Resetowanie hasła
-│   ├── set-password.hbs        # Ustawianie hasła (aktywacja)
-│   ├── myavailability.hbs      # Dyspozycyjność pracownika
-│   ├── myshifts.hbs            # Moje zmiany
-│   ├── index.hbs               # Strona główna
-│   └── 404.hbs                 # Strona błędu 404
+│   │   ├── head.hbs              # Meta tagi, motyw, arkusze stylów
+│   │   ├── header.hbs            # Nawigacja + menu boczne
+│   │   ├── footer.hbs            # Stopka
+│   │   └── calendar.hbs          # Komponent kalendarza
+│   ├── login.hbs                 # Strona logowania
+│   ├── reg.hbs                   # Formularz rejestracji pracownika
+│   ├── reg-org.hbs               # Formularz rejestracji organizacji
+│   ├── admin.hbs                 # Panel administracyjny (dashboard)
+│   ├── admin-crew-settings.hbs   # Lista i filtrowanie załogi
+│   ├── admin-crew-edit.hbs       # Edycja pracownika (etat FTE, nieobecności)
+│   ├── admin-org-settings.hbs    # Lista organizacji (superadmin)
+│   ├── admin-org-edit.hbs        # Ustawienia organizacji (zmiany, dni robocze)
+│   ├── admin-shifts-settings.hbs # Lista grafików i podgląd dyspozycyjności
+│   ├── admin-shifts-builder.hbs  # Kreator i edytor grafików
+│   ├── forgot-password.hbs       # Odzyskiwanie hasła
+│   ├── reset-password.hbs        # Resetowanie hasła
+│   ├── set-password.hbs          # Ustawianie hasła (aktywacja)
+│   ├── myavailability.hbs        # Deklaracja dyspozycyjności pracownika
+│   ├── myshifts.hbs              # Mój grafik (opublikowane zmiany)
+│   ├── index.hbs                 # Strona główna
+│   └── 404.hbs                   # Strona błędu 404
 │
-├── public/
-│   ├── styles/
-│   │   ├── style.css           # Globalne style + czcionki
-│   │   ├── partial_header.css  # Header + menu boczne
-│   │   ├── partial_footer.css  # Footer
-│   │   ├── login.css           # Strona logowania
-│   │   ├── reg.css             # Formularz rejestracji
-│   │   ├── admin.css           # Dashboard admina
-│   │   ├── admin-crew.css      # Tabela załogi
-│   │   └── 404.css             # Strona 404
-│   └── images/
-│       ├── dyspoflex-ico.svg   # Ikona aplikacji
-│       ├── logo.webp           # Logo
-│       ├── users-button.jpg    # Tło karty "Użytkownicy"
-│       ├── organization-button.jpg # Tło karty "Organizacja"
-│       └── shifts-button.jpg   # Tło karty "Grafiki"
-│
-└── ssl/                        # Certyfikaty SSL
+└── public/
+    ├── styles/                   # Arkusze CSS z tokenami jasnego i ciemnego motywu
+    │   ├── style.css
+    │   ├── partial_header.css
+    │   ├── partial_footer.css
+    │   ├── login.css
+    │   ├── reg.css
+    │   ├── admin.css
+    │   ├── admin-crew.css
+    │   ├── admin-crew-edit.css
+    │   ├── admin-shifts-builder.css
+    │   ├── admin-shifts-settings.css
+    │   ├── availability.css
+    │   ├── calendar.css
+    │   ├── home.css
+    │   └── 404.css
+    └── images/
+        ├── dyspoflex-ico.svg
+        ├── logo.webp
+        ├── users-button.jpg
+        ├── organization-button.jpg
+        └── shifts-button.jpg
 ```
 
 ---
@@ -442,27 +458,30 @@ dyspoflex/
 ##  Funkcjonalności
 
 ###  Użytkownik
-- Logowanie / wylogowanie z tokenem JWT (cookie `httpOnly`, 8h)
-- Aktywacja konta przez link e-mail z kodem weryfikacyjnym
-- Odzyskiwanie i resetowanie hasła (token 1h)
-- Przeglądanie swoich zmian i dyspozycyjności
+- Logowanie / wylogowanie z tokenem JWT (cookie `httpOnly`, ważność `15m` z odświeżaniem przy aktywności)
+- Aktywacja konta przez link e-mail z kodem weryfikacyjnym (`72h`)
+- Odzyskiwanie i resetowanie hasła (token `1h`)
+- Deklarowanie miesięcznej dyspozycyjności (`/dyspozycyjnosc`) z poszanowaniem terminu organizacji
+- Przeglądanie opublikowanego grafiku (`/moj-grafik`) i nadchodzących zmian na stronie głównej
 
-###  Administrator
-- Panel administracyjny z kartami nawigacyjnymi
-- Zarządzanie pracownikami (CRUD) — tabela z wyszukiwarką
-- Zarządzanie grafikami zmian
-- Rejestracja nowych pracowników z automatycznym e-mailem aktywacyjnym
+###  Administrator lokalny
+- Panel administracyjny (`/admin`) oraz edycja ustawień swojej organizacji (zmiany, dni robocze `working_days`, termin dyspozycyjności)
+- Zarządzanie pracownikami swojej organizacji (rejestracja, edycja etatu FTE i nieobecności, usuwanie)
+- Kreator grafików (`/admin/grafiki/kreator`) z ręcznym przypisywaniem i **automatycznym generatorem** respektującym dni otwarcia organizacji, dyspozycyjność i Kodeks Pracy
+- Pełna serwerowa walidacja KP (odpoczynek dobowy 11h, tygodniowy 35h, doba pracownicza 24h, limit godzin wg art. 130 KP, urlopy, praca nocna i przez północ) oraz cykl życia grafiku (`draft` / `published`)
 
 ###  Superadmin (organizacja `global`)
-- Przeglądanie pracowników ze **wszystkich** organizacji
-- Zarządzanie organizacjami (dodawanie, edycja, usuwanie)
+- Przeglądanie i edycja pracowników ze **wszystkich** organizacji
+- Rejestracja i konfiguracja wszystkich organizacji
+- Możliwość złożenia własnej dyspozycyjności do organizacji `global` i przypisania do grafików innych organizacji
 
 ###  Bezpieczeństwo
-- Hasła hashowane przez **bcrypt** (salt rounds: 10)
-- Tokeny JWT z automatycznym odświeżaniem przy każdym żądaniu
-- Cookie `httpOnly` + `secure` + `sameSite: lax`
+- Hasła hashowane przez **bcrypt** (salt rounds: `10`)
+- Tokeny JWT (`15m`) z automatycznym odświeżaniem (*sliding session*) przy każdym autoryzowanym żądaniu
+- Cookie `httpOnly` + `secure` (na połączeniach HTTPS) + `sameSite: 'lax'`
 - Ochrona przed enumeracją e-maili przy odzyskiwaniu hasła
-- Walidacja duplikatów e-maili przy rejestracji
+- Izolacja danych pomiędzy organizacjami dla administratorów lokalnych i użytkowników
+- Twarda walidacja reguł Kodeksu Pracy po stronie serwera przy zapisie i publikacji grafiku
 
 ---
 
@@ -485,14 +504,27 @@ dyspoflex/
 
 | Metoda | Ścieżka | Uprawnienia | Opis |
 |---|---|---|---|
-| `GET` | `/` | Użytkownik | Strona główna |
+| `GET` | `/` | Użytkownik | Strona główna (podsumowanie zmian i dyspozycyjności) |
 | `GET` | `/logout` | Użytkownik | Wylogowanie |
-| `GET` | `/reg` | Admin | Formularz rejestracji pracownika |
-| `POST` | `/reg` | Admin | Rejestracja pracownika |
+| `GET` / `POST` | `/dyspozycyjnosc` | Użytkownik | Formularz i zapis dyspozycyjności na kolejny miesiąc |
+| `GET` | `/moj-grafik` | Użytkownik | Opublikowany grafik pracownika |
+| `GET` / `POST` | `/reg` | Admin | Formularz i rejestracja pracownika |
 | `GET` | `/admin` | Admin | Panel administracyjny |
 | `GET` | `/admin/crew` | Admin | Lista pracowników |
+| `GET` / `POST` | `/admin/crew/edit/:id` | Admin | Edycja danych, etatu (FTE) i nieobecności pracownika |
 | `GET` | `/admin/crew/delete/:id` | Admin | Usunięcie pracownika |
-| `GET` | `/admin/organizations` | Superadmin | Lista organizacji |
+| `GET` | `/admin/organization` | Admin | Przekierowanie do edycji własnej organizacji |
+| `GET` / `POST` | `/admin/org/edit/:id` | Admin | Edycja zmian, godzin otwarcia i dni roboczych |
+| `GET` | `/admin/organizations` | Superadmin | Lista wszystkich organizacji |
+| `GET` / `POST` | `/admin/organizations/register` | Superadmin | Rejestracja nowej organizacji |
+| `GET` | `/admin/grafiki` | Admin | Lista grafików i statusów dyspozycyjności załogi |
+| `GET` | `/admin/grafiki/kreator` | Admin | Kreator / edytor grafiku |
+| `POST` | `/admin/grafiki/kandydaci` | Admin | Lista kandydatów z serwerową walidacją KP dla zmiany |
+| `POST` | `/admin/grafiki/waliduj-zmiane` | Admin | Serwerowa walidacja pojedynczego przypisania |
+| `POST` | `/admin/grafiki/waliduj` | Admin | Serwerowa walidacja całego grafiku (raport KP) |
+| `POST` | `/admin/grafiki/generuj` | Admin | Automatyczne układanie grafiku na serwerze |
+| `POST` | `/admin/grafiki/zapisz` | Admin | Zapis wersji roboczej lub publikacja grafiku |
+| `GET` | `/admin/grafiki/usun/:id` | Admin | Usunięcie grafiku |
 
 ---
 
@@ -525,7 +557,16 @@ dyspoflex/
     agreement_end_date: Date,
     agreement_status: String,
     agreement_type: String,
-    agreement_file: String
+    agreement_file: String,
+    fte: Number,              // Wymiar etatu (domyślnie 1)
+    absences: [{
+      date: String,
+      start_date: String,
+      end_date: String,
+      type: String,
+      status: String,         // np. 'approved'
+      note: String
+    }]
   }
 }
 ```
@@ -535,36 +576,65 @@ dyspoflex/
 ```javascript
 {
   name: String,               // Nazwa organizacji
+  short_name: String,
   address: String,
   city: String,
   state: String,
   zip: String,
   country: String,
   tax_id: String,             // NIP
-  phone: String,
-  email: String,
   logo: String,
   created_at: Date,
   updated_at: Date,
   settings: {
-    availability_to_days: Number,
-    shifts: Array
+    availability_to_days: Number, // Domyślnie 15
+    open_hours: { start: String, end: String },
+    working_days: [Number],       // 0=Nd .. 6=Sob (domyślnie [1,2,3,4,5])
+    shifts: [{ name: String, start: String, end: String }]
   }
 }
 ```
 
-### WorkSchedule
+### Shifts
 
 ```javascript
 {
   organization: String,
   month: Number,
   year: Number,
+  title: String,
+  status: String,             // 'draft' | 'published'
+  demand: Array,              // Zapotrzebowanie dzienne na zmiany
+  schedule: Array,            // Dni z przypisanymi pracownikami
   created_by: String,
   created_at: Date,
   updated_by: String,
   updated_at: Date,
-  schedule: Array
+  published_at: Date
+}
+```
+
+### Availability
+
+```javascript
+{
+  user: ObjectId,             // Referencja do User
+  username: String,
+  organization: String,
+  month: Number,
+  year: Number,
+  entries: [{
+    day: Number,
+    date: String,
+    status: String,           // 'available' | 'unavailable' | 'shift' | 'custom' | ''
+    shift_name: String,
+    time_start: String,
+    time_end: String,
+    note: String
+  }],
+  general_note: String,
+  submitted_at: Date,
+  updated_at: Date
 }
 ```
 
